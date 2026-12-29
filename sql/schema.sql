@@ -1,0 +1,159 @@
+-- =====================================================================
+-- Subscription Management System - database schema
+--
+-- How to use it in phpMyAdmin:
+--   1. Click the Import tab on the server (not inside a database).
+--   2. Choose this file and run it.
+-- It creates the database, then the five tables in dependency order.
+--
+-- Running it again rebuilds an empty database. That is the intent:
+-- you can reset your test data at any time.
+-- =====================================================================
+
+CREATE DATABASE IF NOT EXISTS subscription_manager
+    CHARACTER SET utf8mb4
+    COLLATE utf8mb4_unicode_ci;
+
+USE subscription_manager;
+
+SET FOREIGN_KEY_CHECKS = 0;
+-- Leftover tables from the removed integration work. They make a reset
+-- from an older database clean; a new database never has them.
+DROP TABLE IF EXISTS email_detection_logs;
+DROP TABLE IF EXISTS sync_logs;
+DROP TABLE IF EXISTS subscription_field_sources;
+DROP TABLE IF EXISTS subscription_sources;
+DROP TABLE IF EXISTS integration_tokens;
+DROP TABLE IF EXISTS connected_accounts;
+DROP TABLE IF EXISTS providers;
+DROP TABLE IF EXISTS notifications;
+DROP TABLE IF EXISTS payments;
+DROP TABLE IF EXISTS subscriptions;
+DROP TABLE IF EXISTS categories;
+DROP TABLE IF EXISTS users;
+SET FOREIGN_KEY_CHECKS = 1;
+
+-- ---------------------------------------------------------------------
+-- 1. users
+-- One row per person who can sign in. Settings live here because there
+-- is exactly one settings row per user.
+-- ---------------------------------------------------------------------
+CREATE TABLE users (
+    id                 INT UNSIGNED    NOT NULL AUTO_INCREMENT,
+    full_name          VARCHAR(100)    NOT NULL,
+    email              VARCHAR(190)    NOT NULL,
+    password_hash      VARCHAR(255)    NOT NULL,
+    base_currency      CHAR(3)         NOT NULL DEFAULT 'USD',
+    reminder_lead_days TINYINT UNSIGNED NOT NULL DEFAULT 7,
+    last_login_at      DATETIME        NULL,
+    created_at         TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at         TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_users_email (email),
+    CONSTRAINT chk_users_reminder_days CHECK (reminder_lead_days BETWEEN 1 AND 60)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------
+-- 2. categories
+-- A fixed list, seeded once. Reports stay comparable because every user
+-- classifies a subscription with the same names.
+-- ---------------------------------------------------------------------
+CREATE TABLE categories (
+    id   TINYINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    name VARCHAR(50)      NOT NULL,
+    slug VARCHAR(50)      NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_categories_name (name),
+    UNIQUE KEY uq_categories_slug (slug)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------
+-- 3. subscriptions
+-- user_id is stored on the row itself so one condition proves ownership.
+-- Money is DECIMAL, never FLOAT: 0.1 cannot be stored exactly in binary.
+-- ---------------------------------------------------------------------
+CREATE TABLE subscriptions (
+    id                   INT UNSIGNED      NOT NULL AUTO_INCREMENT,
+    user_id              INT UNSIGNED      NOT NULL,
+    category_id          TINYINT UNSIGNED  NOT NULL,
+    service_name         VARCHAR(100)      NOT NULL,
+    description          VARCHAR(255)      NULL,
+    cost                 DECIMAL(10, 2)    NOT NULL,
+    currency             CHAR(3)           NOT NULL,
+    billing_cycle        ENUM('weekly', 'monthly', 'quarterly', 'yearly', 'custom') NOT NULL DEFAULT 'monthly',
+    custom_interval_days SMALLINT UNSIGNED NULL,
+    start_date           DATE              NOT NULL,
+    next_renewal_date    DATE              NOT NULL,
+    status               ENUM('active', 'paused', 'cancelled') NOT NULL DEFAULT 'active',
+    notes                TEXT              NULL,
+    created_at           TIMESTAMP         NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at           TIMESTAMP         NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_subscriptions_user_status (user_id, status),
+    KEY idx_subscriptions_user_renewal (user_id, next_renewal_date),
+    KEY idx_subscriptions_category (category_id),
+    CONSTRAINT fk_subscriptions_user
+        FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT fk_subscriptions_category
+        FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE RESTRICT,
+    CONSTRAINT chk_subscriptions_cost CHECK (cost >= 0),
+    CONSTRAINT chk_subscriptions_currency CHECK (CHAR_LENGTH(currency) = 3),
+    CONSTRAINT chk_subscriptions_custom_days CHECK (
+        (billing_cycle = 'custom' AND custom_interval_days IS NOT NULL
+            AND custom_interval_days BETWEEN 1 AND 366)
+        OR (billing_cycle <> 'custom' AND custom_interval_days IS NULL)
+    ),
+    CONSTRAINT chk_subscriptions_dates CHECK (next_renewal_date >= start_date)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------
+-- 4. payments
+-- dedupe_key is unique. A repeated form submit fails here, in the
+-- database, so no amount of double clicking can create two rows.
+-- The RESTRICT key stops a subscription with history from being deleted.
+-- ---------------------------------------------------------------------
+CREATE TABLE payments (
+    id              INT UNSIGNED   NOT NULL AUTO_INCREMENT,
+    user_id         INT UNSIGNED   NOT NULL,
+    subscription_id INT UNSIGNED   NOT NULL,
+    amount          DECIMAL(10, 2) NOT NULL,
+    payment_date    DATE           NOT NULL,
+    payment_method  ENUM('card', 'mobile_money', 'bank_transfer', 'cash', 'other') NOT NULL,
+    transaction_ref VARCHAR(100)   NULL,
+    notes           VARCHAR(255)   NULL,
+    dedupe_key      CHAR(64)       NOT NULL,
+    created_at      TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_payments_dedupe (dedupe_key),
+    KEY idx_payments_subscription_date (subscription_id, payment_date),
+    KEY idx_payments_user_date (user_id, payment_date),
+    CONSTRAINT fk_payments_user
+        FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT fk_payments_subscription
+        FOREIGN KEY (subscription_id) REFERENCES subscriptions (id) ON DELETE RESTRICT,
+    CONSTRAINT chk_payments_amount CHECK (amount > 0)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------
+-- 5. notifications
+-- One notice per subscription, type and due date. That unique key is why
+-- reloading a page does not create the same reminder again.
+-- ---------------------------------------------------------------------
+CREATE TABLE notifications (
+    id              INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id         INT UNSIGNED NOT NULL,
+    subscription_id INT UNSIGNED NULL,
+    type            ENUM('renewal', 'info') NOT NULL DEFAULT 'renewal',
+    message         VARCHAR(255) NOT NULL,
+    due_date        DATE         NULL,
+    is_read         TINYINT(1)   NOT NULL DEFAULT 0,
+    read_at         DATETIME     NULL,
+    created_at      TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_notifications_renewal (subscription_id, type, due_date),
+    KEY idx_notifications_user_read (user_id, is_read, created_at),
+    CONSTRAINT fk_notifications_user
+        FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT fk_notifications_subscription
+        FOREIGN KEY (subscription_id) REFERENCES subscriptions (id) ON DELETE CASCADE
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;

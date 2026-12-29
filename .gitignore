@@ -1,0 +1,17 @@
+# Freebuff local project data
+.freebuff/
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs and local dumps
+*.log
+error_log
+*.sql.gz
+
+# Environment files (keep real credentials out of the repo)
+.env

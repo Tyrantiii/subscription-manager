@@ -1,0 +1,171 @@
+# Testing record
+
+All results below were observed on this machine. Nothing here is estimated.
+
+## 1. Environment
+
+| Item | Value |
+|---|---|
+| Operating system | Windows, 64-bit |
+| PHP | 8.2.37 (CLI and built-in web server) |
+| Database | MariaDB 11.4.14, port 3306 |
+| Browser | Chromium, for the visual checks below |
+| Server | `php -S 127.0.0.1:8000` (XAMPP Apache not used for these runs) |
+
+## 2. How the tests were run
+
+Three kinds of check:
+
+1. **HTTP checks** with `curl`. Each one sends a real request with a cookie jar
+   and reads the status code or the page text. This covers sessions, CSRF,
+   ownership and the save flow.
+2. **Database checks** with the `mariadb` client before and after a request.
+   A test only passes when the row count or the status changed as expected.
+3. **Pure function checks** in PHP for renewal dates and money.
+
+The HTTP and database checks used temporary shell scripts that were deleted
+after the run. They are not part of the application. Each script called the
+same pages a browser calls.
+
+## 3. Results
+
+### 3.1 Access control and sessions (26 checks, all pass)
+
+| Check | Result |
+|---|---|
+| `/` redirects an anonymous visitor to sign in | pass |
+| `dashboard.php` and `subscriptions/index.php` refuse an anonymous visitor | pass |
+| Sign-in page loads | pass |
+| Wrong password shows "Email or password is not correct." | pass |
+| A POST without a CSRF token gets 419 and saves nothing | pass |
+| A correct sign-in redirects to the dashboard | pass |
+| All eight pages load for a signed-in user | pass |
+| Signing out closes the dashboard again | pass |
+
+### 3.2 Data isolation (4 checks, all pass)
+
+A second account was registered during the test.
+
+| Check | Result |
+|---|---|
+| The second user cannot open another user's subscription by id | pass |
+| The second user cannot open its edit form | pass |
+| The second user's list does not contain the other user's records | pass |
+| Posting another user's subscription id to `action.php` changes nothing | pass |
+
+### 3.3 Payments and duplicate protection (6 checks, all pass)
+
+| Check | Result |
+|---|---|
+| A form carries a 64-character one-time key | pass |
+| The first submit saves one payment | pass |
+| The same form submitted a second time saves nothing | pass |
+| A forged key saves nothing | pass |
+| A fresh form with the same amount and reference is accepted | pass |
+| "Move renewal forward" advanced the date exactly one cycle | pass |
+
+### 3.4 Delete and status rules (4 checks, all pass)
+
+| Check | Result |
+|---|---|
+| Deleting a subscription that has payments is refused | pass |
+| Deleting a subscription without payments works | pass |
+| Pause sets the status to paused | pass |
+| Activate sets the status to active | pass |
+
+### 3.5 Reminders (2 checks, all pass)
+
+| Check | Result |
+|---|---|
+| Five page loads do not increase the notice count | pass |
+| No duplicate notice exists for the same subscription and due date | pass |
+
+A new notice did appear once during the run, for a test subscription whose
+renewal date was in the past. That is the intended behaviour, not a duplicate.
+
+### 3.6 Forms and validation (5 checks, all pass)
+
+| Check | Result |
+|---|---|
+| Empty and invalid subscription fields are marked, nothing is saved | pass |
+| Invalid settings (2-letter currency, 99 days) are refused | pass |
+| Valid settings are saved | pass |
+| A duplicate email is refused | pass |
+| The duplicate attempt created no account | pass |
+
+### 3.7 Renewal date and money functions (19 checks, all pass)
+
+| Case | Expected | Result |
+|---|---|---|
+| 31 Jan + 1 month | 2026-02-28 | pass |
+| 31 Jan + 2 months | 2026-03-31 | pass |
+| 31 Jan + 13 months over a leap year | 2028-02-29 | pass |
+| 29 Feb + 12 months | 2029-02-28 | pass |
+| 31 Jan, 4 monthly cycles (drift check) | 2026-05-31 | pass |
+| 31 Jan, next date after 28 Feb | 2026-03-31 | pass |
+| Weekly, quarterly, yearly, custom intervals | as expected | pass |
+| Money added as cents | 10048 cents = 100.48 | pass |
+| Monthly equivalent: weekly, quarterly, yearly, custom | as expected | pass |
+
+### 3.8 Report figures (checked against SQL by hand)
+
+Demo account after seeding:
+
+| Figure | Computed by hand | Shown by the app |
+|---|---|---|
+| Active subscriptions | 5 | 5 |
+| Monthly cost (USD) | 15.49 + 9.99 + 45.00 + 30.00 + 69.99 ÷ 12 = 106.31 | USD 106.31 |
+| Yearly cost (USD) | 106.31 × 12 = 1275.72 | USD 1,275.72 |
+| Internet category | 45.00 | USD 45.00 |
+| Software category | 5.83 | USD 5.83 |
+
+### 3.9 Custom billing interval and database constraints (3 checks run, all pass)
+
+| Check | Result |
+|---|---|
+| A custom cycle with 45 days saves as `custom / 45` | pass |
+| A custom cycle with no days shows "Enter the number of days" and saves nothing | pass |
+| A direct INSERT with `custom` and no days is refused by `chk_subscriptions_custom_days` | pass |
+| A direct INSERT with a negative cost is refused by `chk_subscriptions_cost` | not run (same pattern, not repeated) |
+
+## 4. Visual checks in Chromium
+
+Opened at 1280px wide and at 430px wide. No console errors, and every
+stylesheet, script and page returned 200.
+
+| Check | Result |
+|---|---|
+| Sign-in form and dashboard layout | as designed |
+| Report bar charts draw | failed at first, fixed, then pass |
+| Subscription list, search field and filters | as designed |
+| Payment form fields and the renewal checkbox | as designed |
+| Sidebar collapses at 430px and the Menu button opens it | pass |
+| No horizontal page scroll at 430px | failed at first, fixed, then pass |
+| Settings page at 1280px | as designed |
+| Settings page at 390px | as designed |
+
+## 5. What was not tested
+
+Say this plainly in the defence.
+
+1. **Apache through XAMPP.** All runs used the PHP built-in server. The app
+   reads its own folder name from the request, so it should work from
+   `htdocs/subscription-manager`, but that exact setup was not run here.
+2. **A physical phone or tablet.** The narrow layout was checked in the
+   browser at 430px, not on a real device.
+3. **Two requests at the same moment.** The duplicate guard is a unique index,
+   which is safe under concurrency, but no parallel load test was run.
+4. **Email and SMS.** Not implemented, not tested, and not claimed.
+5. **Provider connections and email scan.** These parts are not in the first phase.
+   There is no Stripe, Gmail or other provider code in the application.
+6. **Old browsers.** Not tested and not supported.
+
+## 6. Bugs found and fixed during testing
+
+| Problem | Cause | Fix |
+|---|---|---|
+| A refused POST returned 302 instead of 419 | `header('Location')` replaces the status code | `verify_csrf()` now prints a short page with 419 and a way back |
+| Report chart bars were invisible | the bars were inline spans, so width and height had no effect | `.chart-bar` and `.chart-track` are now block elements |
+| At 430px the whole page scrolled sideways | a grid column could not shrink below the width of its table | grid columns now use `minmax(0, 1fr)`, so the table scrolls in its own box |
+| A notice appeared on the second page load of a test | a test subscription had a renewal date in the past, so its reminder was correctly created | Not a bug. The test now counts notices from the second load onward |
+| A test could not read the new subscription's id | the test reused a CSRF token from a different session | test fixed to fetch its own token |
