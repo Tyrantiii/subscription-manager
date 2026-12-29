@@ -406,9 +406,10 @@ Read state: `is_read`, `read_at`. The sidebar badge counts `is_read = 0`.
 - **Forms:** two-column grid on desktop, one column on mobile. Inline error text under the field.
   Destructive actions use a `confirm()` dialog that names the record. Every password field has
   an eye button that shows or hides the text.
-- **Sign-in and sign-up:** a password eye button, and a "Forgot password?" link. The reset page
-  sends a 6-digit code to the account email, then accepts the code and a new password. It shows
-  the same message for every email, ends all sessions of the account, and logs the event.
+- **Sign-in and sign-up:** a password eye button, and a "Forgot password?" link. Sign-up asks for
+  full name, username, email and password; the username must be unique. Sign-in accepts a username
+  or an email with the correct password. The reset page asks for the account email and a new
+  password, changes it when the email matches, ends all sessions and logs the event.
 
 ---
 
@@ -472,13 +473,12 @@ errors. The sidebar uses the same icon family as the main navigation.
 | `user_preferences` | One row per user: theme mode, auto-theme times, theme name, wallpaper and its four sliders, density, reduced motion, date format, time zone, default billing cycle. |
 | `user_theme_favorites` | Theme slugs a user marked with the star. |
 | `user_sessions` | One row per browser session; `revoked = 1` ends it on the next request. |
-| `security_events` | Sign-in, password, email, 2FA and session events, with IP and user agent. |
-| `verification_codes` | 6-digit codes for email change, backup email and email 2FA. Only `password_hash()` values are stored, 15-minute expiry, 5 attempts. |
-| `recovery_codes` | Ten one-time codes per user, stored as hashes; `used_at` marks a used code. |
+| `security_events` | Sign-in, password, email and session events, with IP and user agent. |
+| `verification_codes` | 6-digit codes for email change only. Only `password_hash()` values are stored, 15-minute expiry, 5 attempts. |
+| `recovery_codes` | No longer used; kept for compatibility with older databases. |
 
-New `users` columns: `username` (unique, nullable), `backup_email` and its verified
-date, `phone` and its verified date, `twofa_enabled`, `twofa_method`, `twofa_secret`,
-`last_password_changed_at`.
+New `users` columns: `username` (unique, nullable) and `last_password_changed_at`.
+The older `backup_email`, `phone`, `twofa_*` columns remain in the schema but are not used.
 
 ### 11.3 Theme model
 
@@ -498,11 +498,8 @@ date, `phone` and its verified date, `twofa_enabled`, `twofa_method`, `twofa_sec
 
 | Rule | Implementation |
 |---|---|
-| Password change needs the current password | `password_verify()` before the update; new hash with `PASSWORD_DEFAULT`; other sessions revoked. |
+| Password change needs the account email | The posted email must match the signed-in user's email; then a new password is saved with `PASSWORD_DEFAULT` and other sessions are revoked. |
 | Email change cannot skip verification | Code sent to the new address; `users.email` changes only after the code is accepted. Current password also required. |
 | Usernames stay unique | `uq_users_username` plus a server check that excludes the current user. |
-| Two-factor is real | `attempt_login()` stops before setting `user_id`. `twofactor.php` accepts a TOTP code, an email code or a recovery code before `complete_login()` runs. |
-| Recovery codes are one-time | Hashes in `recovery_codes`; `used_at` is set on the row that matches. |
 | Ending a session works for both stores | The `user_sessions` row is marked revoked and `require_login()` refuses it; database sessions are deleted as well. |
-| SMS is not claimed | No provider is configured. The phone form saves an unverified number and the page says so. |
-| Mail is honest in development | `send_system_email()` writes to `storage/mail.log` when `MAIL_ENABLED` is off and `APP_DEBUG` is on. The UI says the code went to the log. |
+| Mail is honest in development | `send_system_email()` writes to `storage/mail.log` when `MAIL_ENABLED` is off. The UI says the code went to the log. |

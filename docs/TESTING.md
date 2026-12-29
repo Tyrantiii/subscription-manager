@@ -281,7 +281,10 @@ Run on the same local PHP server and MariaDB. Test users were created with SQL,
 driven through real HTTP requests with cookie jars, then deleted. No demo data
 was changed (the date-format check restored its value afterwards).
 
-### 10.1 Account, email, backup email, phone, sessions (20 checks, all pass)
+### 10.1 Account, email and sessions (14 checks, all pass)
+
+Backup email, phone recovery and two-factor verification were removed; password
+change now needs the account email plus a new password.
 
 | Check | Result |
 |---|---|
@@ -291,9 +294,8 @@ was changed (the date-format check restored its value afterwards).
 | Email change creates a code, email stays the same until the code is accepted | pass |
 | Pending email panel and code form appear | pass |
 | Correct code updates `users.email` and shows a success message | pass |
-| Backup email is verified by its code | pass |
-| Short phone number is refused; a valid one saves as `+255712345678` | pass, marked "Not verified" |
-| Page states that no SMS provider is configured | pass |
+| Password change with the account email saves a new password | pass |
+| Wrong account email is refused on password change | pass |
 | Top-bar theme button saves the next mode | pass, `system → auto` |
 | Second browser session signs in | pass |
 | "Log out other devices" ends the other session | pass, that session's next request went to `login.php?ended=1` |
@@ -309,24 +311,11 @@ was changed (the date-format check restored its value afterwards).
 | Saved palette and wallpaper reach the next page | pass |
 | Username saves and appears in the top bar | pass, `@focus_user` |
 | Duplicate username is refused | pass, "That username is already taken." |
-| TOTP setup shows a key and an `otpauth://` link | pass |
-| Correct TOTP code turns 2FA on | pass, `twofa_enabled = 1`, method `totp` |
-| Ten recovery codes are shown once and stored hashed | pass |
-| Wrong second factor is refused | pass |
-| Correct second factor reaches the dashboard | pass |
-| The 2FA sign-in appears in security activity | pass |
+| Sign-up requires a unique username | pass, duplicate usernames are refused |
+| Sign-in accepts a username or an email | pass |
 | The current session is listed as "This device" | pass |
 
-### 10.3 Two-factor methods (4 checks, all pass)
-
-| Check | Result |
-|---|---|
-| Email 2FA creates a code and the page sends it | pass, code in `storage/mail.log` |
-| Email 2FA code signs in | pass |
-| A recovery code signs in when TOTP is on | pass |
-| A used recovery code is consumed | pass, 9 of 10 left |
-
-### 10.4 Visual and layout checks in Chromium (1360 × 950 and 390 × 900)
+### 10.3 Visual and layout checks in Chromium (1360 × 950 and 390 × 900)
 
 | Check | Result |
 |---|---|
@@ -336,7 +325,7 @@ was changed (the date-format check restored its value afterwards).
 | Clicking a theme card changes the page at once | pass, `data-theme-name` became `ocean`, panel turned white |
 | Clicking a wallpaper marks it selected and shows the layer | pass, `--wp-opacity: 0.35`, translucent panel |
 | Password Show/Hide buttons | pass, `password → text → password`, label changed |
-| Security tab panels and session table | pass, six panels, two sessions, SMS limit text present |
+| Security tab panels and session table | pass, sessions and recent activity panels |
 | Mobile at 390px | pass, one column, tabs in a row, two theme columns, no sideways scroll |
 | Dashboard charts | pass, 11 chart rows, bar widths 323, 216, 110, 71, 42 px from real sums |
 | Date format `d/m/Y` across pages | pass, 17 dates changed to `27/12/2026` style, then restored |
@@ -345,8 +334,6 @@ was changed (the date-format check restored its value afterwards).
 
 - **Real email delivery.** No mail service is configured. The code path writes to
   `storage/mail.log`; `mail()` with `MAIL_ENABLED=1` was not exercised.
-- **A real authenticator app.** TOTP codes were checked against the same PHP
-  implementation that generates them, not against Google Authenticator or Authy.
 - **Wallpaper upload and language choice.** Neither is built.
 - **Multiple devices with different browsers.** Sessions were tested with two
   cookie jars on the same machine, not with real separate devices.
@@ -355,20 +342,20 @@ was changed (the date-format check restored its value afterwards).
 
 ## 11. Password reset, password eye buttons and the wider service list
 
-### 11.1 Forgot password (10 checks, all pass)
+### 11.1 Forgot password (7 checks, all pass)
+
+The reset page now asks for the account email and a new password. No email code
+is used.
 
 | Check | Result |
 |---|---|
 | A signed-in session exists before the reset | pass, dashboard showed the test user |
-| Reset request creates a code and shows step two | pass, code in `storage/mail.log` |
-| Wrong code is refused | pass, "That code is not correct or has expired." |
-| Correct code changes the password | pass, login page showed "Your password was changed." |
+| Correct email and new password change the password | pass, login page showed "Your password was changed." |
 | New password hash is stored | pass, `password_verify()` returned true |
 | All old sessions end | pass, zero active rows; the old cookie got `login.php` |
 | Old password no longer works | pass |
 | New password signs in | pass |
-| Unknown email gets the same message | pass, "If that email is registered…" |
-| No code is made for an unknown email | pass, `storage/mail.log` stayed empty |
+| Unknown email is refused | pass, "That email address is not registered." |
 
 ### 11.2 Service list and categories (7 checks, all pass)
 
@@ -393,7 +380,5 @@ was changed (the date-format check restored its value afterwards).
 
 ### 11.4 What was not tested
 
-- Real email delivery of the reset code. With `MAIL_ENABLED` off the code goes to
+- Real email delivery of the email change code. With `MAIL_ENABLED` off the code goes to
   `storage/mail.log`, and the test read it there.
-- Reset for an account with two-factor on. The reset itself is independent of 2FA,
-  but that combination was not run.
