@@ -272,3 +272,81 @@ Checked at 1440px and 390px with the demo account.
 | Dark mode | pass, card `#1B212A`, border `#272E38`, active view button readable |
 
 The test rows added for paging were deleted after the check.
+
+---
+
+## 10. Settings centre (account, system, security)
+
+Run on the same local PHP server and MariaDB. Test users were created with SQL,
+driven through real HTTP requests with cookie jars, then deleted. No demo data
+was changed (the date-format check restored its value afterwards).
+
+### 10.1 Account, email, backup email, phone, sessions (20 checks, all pass)
+
+| Check | Result |
+|---|---|
+| Sign in and open the dashboard | pass |
+| Profile saves name, currency and reminder window | pass, row `Full Test Two / EUR / 10` |
+| Invalid new email is refused | pass |
+| Email change creates a code, email stays the same until the code is accepted | pass |
+| Pending email panel and code form appear | pass |
+| Correct code updates `users.email` and shows a success message | pass |
+| Backup email is verified by its code | pass |
+| Short phone number is refused; a valid one saves as `+255712345678` | pass, marked "Not verified" |
+| Page states that no SMS provider is configured | pass |
+| Top-bar theme button saves the next mode | pass, `system → auto` |
+| Second browser session signs in | pass |
+| "Log out other devices" ends the other session | pass, that session's next request went to `login.php?ended=1` |
+| The current session stays signed in | pass |
+| Reports 3-month option | pass, a GET link, so the period is shareable |
+
+### 10.2 Appearance and favourites (12 checks, all pass)
+
+| Check | Result |
+|---|---|
+| Appearance saves mode, theme, wallpaper, four sliders, density and reduced motion | pass, row `dark / amoled / midnight-blue / 48 / compact / 1` |
+| Two favourite themes are saved | pass, two rows |
+| Saved palette and wallpaper reach the next page | pass |
+| Username saves and appears in the top bar | pass, `@focus_user` |
+| Duplicate username is refused | pass, "That username is already taken." |
+| TOTP setup shows a key and an `otpauth://` link | pass |
+| Correct TOTP code turns 2FA on | pass, `twofa_enabled = 1`, method `totp` |
+| Ten recovery codes are shown once and stored hashed | pass |
+| Wrong second factor is refused | pass |
+| Correct second factor reaches the dashboard | pass |
+| The 2FA sign-in appears in security activity | pass |
+| The current session is listed as "This device" | pass |
+
+### 10.3 Two-factor methods (4 checks, all pass)
+
+| Check | Result |
+|---|---|
+| Email 2FA creates a code and the page sends it | pass, code in `storage/mail.log` |
+| Email 2FA code signs in | pass |
+| A recovery code signs in when TOTP is on | pass |
+| A used recovery code is consumed | pass, 9 of 10 left |
+
+### 10.4 Visual and layout checks in Chromium (1360 × 950 and 390 × 900)
+
+| Check | Result |
+|---|---|
+| Settings shell, sidebar and panels at 1360px | pass, content 1065px, nav 210px, no sideways scroll |
+| Theme library and wallpapers | pass, 49 theme cards, 11 wallpaper cards |
+| Dark tokens on the settings page | pass, body `#0E1116`, panel `#161B22` |
+| Clicking a theme card changes the page at once | pass, `data-theme-name` became `ocean`, panel turned white |
+| Clicking a wallpaper marks it selected and shows the layer | pass, `--wp-opacity: 0.35`, translucent panel |
+| Password Show/Hide buttons | pass, `password → text → password`, label changed |
+| Security tab panels and session table | pass, six panels, two sessions, SMS limit text present |
+| Mobile at 390px | pass, one column, tabs in a row, two theme columns, no sideways scroll |
+| Dashboard charts | pass, 11 chart rows, bar widths 323, 216, 110, 71, 42 px from real sums |
+| Date format `d/m/Y` across pages | pass, 17 dates changed to `27/12/2026` style, then restored |
+
+### 10.5 What was not tested
+
+- **Real email delivery.** No mail service is configured. The code path writes to
+  `storage/mail.log`; `mail()` with `MAIL_ENABLED=1` was not exercised.
+- **A real authenticator app.** TOTP codes were checked against the same PHP
+  implementation that generates them, not against Google Authenticator or Authy.
+- **Wallpaper upload and language choice.** Neither is built.
+- **Multiple devices with different browsers.** Sessions were tested with two
+  cookie jars on the same machine, not with real separate devices.

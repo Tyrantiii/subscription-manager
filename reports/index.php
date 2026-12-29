@@ -11,8 +11,19 @@ $baseCurrency = $user['base_currency'];
 $spend = report_spend_by_currency($userId);
 $counts = report_status_counts($userId);
 $byCategory = report_spend_by_category($userId, $baseCurrency);
-$months = report_payments_by_month($userId, $baseCurrency, 6);
+
+// The payment chart period is a view option: 3, 6, 12 or 24 months.
+$rangeOptions = [3, 6, 12, 24];
+$monthsBack = query_int('months', 6);
+if (!in_array($monthsBack, $rangeOptions, true)) {
+    $monthsBack = 6;
+}
+$months = report_payments_by_month($userId, $baseCurrency, $monthsBack);
 $paymentTotals = report_payment_totals($userId);
+$paidInRange = 0;
+foreach ($months as $row) {
+    $paidInRange += (int) $row['cents'];
+}
 
 $baseSpend = $spend[$baseCurrency] ?? ['monthly' => 0, 'yearly' => 0, 'count' => 0];
 $maxCategory = 0;
@@ -128,11 +139,18 @@ require __DIR__ . '/../templates/header.php';
     <div class="panel">
         <div class="panel-head">
             <h3>Paid per month (<?= e($baseCurrency) ?>)</h3>
+            <div class="view-switch" role="group" aria-label="Payment chart period">
+                <?php foreach ($rangeOptions as $option): ?>
+                    <a class="view-btn<?= $monthsBack === $option ? ' is-active' : '' ?>"
+                       href="<?= e(url('reports/index.php?months=' . $option)) ?>"
+                       <?= $monthsBack === $option ? 'aria-current="true"' : '' ?>><?= (int) $option ?>M</a>
+                <?php endforeach; ?>
+            </div>
         </div>
         <div class="panel-body">
             <?php if ($maxMonth === 0): ?>
                 <div class="empty">
-                    <h4>No payments in the last 6 months</h4>
+                    <h4>No payments in the last <?= (int) $monthsBack ?> months</h4>
                     <p>Record a payment and this chart fills in.</p>
                 </div>
             <?php else: ?>
@@ -148,6 +166,7 @@ require __DIR__ . '/../templates/header.php';
                         </div>
                     <?php endforeach; ?>
                 </div>
+                <p class="hint">Paid in this period: <?= e(display_money($paidInRange, $baseCurrency)) ?></p>
             <?php endif; ?>
         </div>
     </div>

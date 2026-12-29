@@ -391,17 +391,18 @@ Read state: `is_read`, `read_at`. The sidebar badge counts `is_read = 0`.
 
 ## 8. Screen-level design notes
 
-- **Dashboard:** 3 figures in one row (active, monthly cost, yearly cost), then two columns:
-  upcoming renewals (left, table) and recent payments (right, table). Recent subscriptions as
-  a short table under them. No card grid, no charts on this page.
+- **Dashboard:** 3 figures in one row (active, monthly cost, yearly cost), then two chart panels
+  (monthly cost by category and paid per month for 6 months), both drawn in CSS from real sums.
+  Under them, two columns: upcoming renewals and recent payments, then recently added subscriptions.
 - **Subscriptions list:** search box, category and status selects, then one card per subscription:
   logo, name, category, cost, cycle, next renewal, status, View and Edit. The grid, compact grid
   and list buttons only change a `data-view` attribute on the list, so every layout shares the same
   markup, links and filters. The choice is kept in `localStorage` under `sms-subs-view`.
 - **Subscription view:** two columns. Left: details and notes. Right: payment history table plus
   a "Record payment" button.
-- **Reports:** filter row (period, category), then totals, then a category bar chart in CSS, then
-  the payment history table.
+- **Reports:** 3 figures, a cost-per-currency table when needed, a category bar chart and a paid
+  per month bar chart. The payment chart has 3, 6, 12 and 24 month buttons (a GET option, so the
+  choice is a shareable link).
 - **Forms:** two-column grid on desktop, one column on mobile. Inline error text under the field.
   Destructive actions use a `confirm()` dialog that names the record.
 
@@ -448,3 +449,56 @@ browser ──▶ Vercel route ──▶ api/index.php ──▶ real page (dash
 - Database settings come from environment variables, with the XAMPP values as
   the fallback: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` and the
   optional `DB_SSL_CA`.
+
+---
+
+## 11. Settings centre
+
+### 11.1 Layout
+
+`settings.php` is one route with three tabs (`?tab=account`, `system`, `security`).
+Every form posts back to the same page with a hidden `action`. A successful action
+redirects (POST/redirect/GET); a failed one re-renders the same tab with inline
+errors. The sidebar uses the same icon family as the main navigation.
+
+### 11.2 New tables (see `sql/migrations/2026-12-settings-center.sql`)
+
+| Table | Purpose |
+|---|---|
+| `user_preferences` | One row per user: theme mode, auto-theme times, theme name, wallpaper and its four sliders, density, reduced motion, date format, time zone, default billing cycle. |
+| `user_theme_favorites` | Theme slugs a user marked with the star. |
+| `user_sessions` | One row per browser session; `revoked = 1` ends it on the next request. |
+| `security_events` | Sign-in, password, email, 2FA and session events, with IP and user agent. |
+| `verification_codes` | 6-digit codes for email change, backup email and email 2FA. Only `password_hash()` values are stored, 15-minute expiry, 5 attempts. |
+| `recovery_codes` | Ten one-time codes per user, stored as hashes; `used_at` marks a used code. |
+
+New `users` columns: `username` (unique, nullable), `backup_email` and its verified
+date, `phone` and its verified date, `twofa_enabled`, `twofa_method`, `twofa_secret`,
+`last_password_changed_at`.
+
+### 11.3 Theme model
+
+- The base `data-theme` is still light or dark, and `data-theme-name` carries the
+  palette slug. PHP prints every palette as `:root[data-theme-name="…"]`.
+- The Default palette has no rule, so Light/Dark/System/Auto keep full effect on it.
+  Each named palette ships its own status colours, so a light palette never borrows
+  dark pills.
+- Preferences come from the database, not `localStorage`. The top-bar button is a
+  small form that cycles Light → Dark → System → Auto and saves the result, so the
+  choice follows the account to another browser.
+- Wallpapers are gradients behind a fixed `body::before` layer. Panels turn
+  semi-transparent while a wallpaper is on. Opacity, blur, brightness and saturation
+  are CSS variables.
+
+### 11.4 Security decisions
+
+| Rule | Implementation |
+|---|---|
+| Password change needs the current password | `password_verify()` before the update; new hash with `PASSWORD_DEFAULT`; other sessions revoked. |
+| Email change cannot skip verification | Code sent to the new address; `users.email` changes only after the code is accepted. Current password also required. |
+| Usernames stay unique | `uq_users_username` plus a server check that excludes the current user. |
+| Two-factor is real | `attempt_login()` stops before setting `user_id`. `twofactor.php` accepts a TOTP code, an email code or a recovery code before `complete_login()` runs. |
+| Recovery codes are one-time | Hashes in `recovery_codes`; `used_at` is set on the row that matches. |
+| Ending a session works for both stores | The `user_sessions` row is marked revoked and `require_login()` refuses it; database sessions are deleted as well. |
+| SMS is not claimed | No provider is configured. The phone form saves an unverified number and the page says so. |
+| Mail is honest in development | `send_system_email()` writes to `storage/mail.log` when `MAIL_ENABLED` is off and `APP_DEBUG` is on. The UI says the code went to the log. |

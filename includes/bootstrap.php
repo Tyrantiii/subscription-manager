@@ -71,8 +71,12 @@ define('BASE_URL', rtrim($basePath, '/'));
 
 require_once __DIR__ . '/helpers.php';
 require_once __DIR__ . '/brands.php';
+require_once __DIR__ . '/themes.php';
 require_once __DIR__ . '/csrf.php';
 require_once __DIR__ . '/validation.php';
+require_once __DIR__ . '/security.php';
+require_once __DIR__ . '/preferences.php';
+require_once __DIR__ . '/mailer.php';
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/subscriptions.php';
 require_once __DIR__ . '/payments.php';

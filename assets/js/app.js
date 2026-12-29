@@ -6,52 +6,37 @@
 (function () {
     'use strict';
 
-    // Theme: system, light, dark. The button moves to the next one and
-    // shows the current one. The choice is kept in this browser only.
+    // Theme label. The button is now a submit button in a small form: the
+    // server saves the next display mode, so the choice is kept across
+    // sessions and devices, not just in this browser.
     var themeButtons = document.querySelectorAll('[data-theme-toggle]');
     var root = document.documentElement;
     if (themeButtons.length) {
-        var order = ['system', 'light', 'dark'];
-        var labels = { system: 'System theme', light: 'Light mode', dark: 'Dark mode' };
-        var nextLabels = { system: 'light mode', light: 'dark mode', dark: 'the system setting' };
-        var media = window.matchMedia('(prefers-color-scheme: dark)');
+        var labels = { system: 'System theme', light: 'Light mode', dark: 'Dark mode', auto: 'Auto theme' };
         var choice = root.getAttribute('data-theme-choice') || 'system';
-
-        var paint = function () {
-            var theme = choice === 'system' ? (media.matches ? 'dark' : 'light') : choice;
-            root.setAttribute('data-theme-choice', choice);
-            root.setAttribute('data-theme', theme);
-            themeButtons.forEach(function (button) {
-                button.textContent = labels[choice];
-                button.setAttribute('title', 'Theme: ' + labels[choice].toLowerCase() + '. Click for ' + nextLabels[choice] + '.');
-            });
-        };
-
         themeButtons.forEach(function (button) {
-            button.addEventListener('click', function () {
-                choice = order[(order.indexOf(choice) + 1) % order.length];
-                try {
-                    localStorage.setItem('sms-theme', choice);
-                } catch (e) {
-                    /* Storage can be blocked. The theme still changes for this page. */
-                }
-                paint();
-            });
+            button.textContent = labels[choice] || 'Theme';
+            button.setAttribute('title', 'Theme: ' + (labels[choice] || 'theme') + '. Click to change and save it.');
         });
 
-        // While the choice is system, a change in the operating system shows at once.
-        var onSystemChange = function () {
-            if (choice === 'system') {
-                paint();
+        // On the sign-in pages there is no server form. The button then
+        // changes the look of this page only.
+        themeButtons.forEach(function (button) {
+            if (button.closest('form')) {
+                return;
             }
-        };
-        if (media.addEventListener) {
-            media.addEventListener('change', onSystemChange);
-        } else if (media.addListener) {
-            media.addListener(onSystemChange);
-        }
-
-        paint();
+            var localOrder = ['system', 'light', 'dark'];
+            var media = window.matchMedia('(prefers-color-scheme: dark)');
+            var localChoice = root.getAttribute('data-theme-choice') || 'system';
+            button.addEventListener('click', function () {
+                localChoice = localOrder[(localOrder.indexOf(localChoice) + 1) % localOrder.length];
+                root.setAttribute('data-theme-choice', localChoice);
+                root.setAttribute('data-theme', localChoice === 'system'
+                    ? (media.matches ? 'dark' : 'light')
+                    : localChoice);
+                button.textContent = labels[localChoice];
+            });
+        });
     }
 
     // Mobile sidebar.
@@ -222,6 +207,139 @@
             });
         });
     }
+
+    // ------------------------------------------------------ settings: passwords
+    // Each Show button flips its own field between text and password.
+    document.querySelectorAll('[data-toggle-password]').forEach(function (button) {
+        var input = document.getElementById(button.getAttribute('data-toggle-password'));
+        if (!input) {
+            return;
+        }
+        button.addEventListener('click', function () {
+            var hidden = input.type === 'password';
+            input.type = hidden ? 'text' : 'password';
+            button.textContent = hidden ? 'Hide' : 'Show';
+            button.setAttribute('aria-label', (hidden ? 'Hide' : 'Show') + ' password');
+        });
+    });
+
+    // ------------------------------------------------------ settings: appearance
+    // A theme card paints the page at once. The radio inside the form saves
+    // the choice, so the same look is there on the next visit.
+    var modeRadios = Array.prototype.slice.call(document.querySelectorAll('[data-mode-preview]'));
+    var themeRadios = Array.prototype.slice.call(document.querySelectorAll('[data-theme-preview]'));
+    var wallRadios = Array.prototype.slice.call(document.querySelectorAll('[data-wallpaper-preview]'));
+    var densityField = document.getElementById('density');
+    var motionField = document.querySelector('input[name="reduced_motion"]');
+
+    var markSelected = function (radios, selector) {
+        radios.forEach(function (radio) {
+            var card = radio.closest(selector);
+            if (card) {
+                card.classList.toggle('is-selected', radio.checked);
+            }
+        });
+    };
+
+    if (window.SMS_PREFS) {
+        var live = window.SMS_PREFS;
+        var paintPreview = function () {
+            if (window.SMS_PAINT_THEME) {
+                window.SMS_PAINT_THEME();
+            }
+        };
+        modeRadios.forEach(function (radio) {
+            radio.addEventListener('change', function () {
+                live.mode = radio.value;
+                paintPreview();
+                markSelected(modeRadios, '.mode-card');
+            });
+        });
+        themeRadios.forEach(function (radio) {
+            radio.addEventListener('change', function () {
+                live.theme = radio.value;
+                paintPreview();
+                markSelected(themeRadios, '.theme-card');
+            });
+        });
+        wallRadios.forEach(function (radio) {
+            radio.addEventListener('change', function () {
+                live.wallpaper = radio.value;
+                paintPreview();
+                markSelected(wallRadios, '.wall-card');
+            });
+        });
+        if (densityField) {
+            densityField.addEventListener('change', function () {
+                live.density = densityField.value;
+                paintPreview();
+            });
+        }
+        if (motionField) {
+            motionField.addEventListener('change', function () {
+                live.reducedMotion = motionField.checked ? 1 : 0;
+                paintPreview();
+            });
+        }
+
+        // Sliders change the background live and update their number.
+        var rangeMap = {
+            opacity: ['opacity', 100],
+            blur: ['blur', 1],
+            brightness: ['brightness', 100],
+            saturation: ['saturation', 100]
+        };
+        document.querySelectorAll('[data-range]').forEach(function (range) {
+            var key = range.getAttribute('data-range');
+            var out = document.querySelector('[data-range-out="' + range.id + '"]');
+            range.addEventListener('input', function () {
+                if (out) {
+                    out.textContent = range.value;
+                }
+                if (rangeMap[key]) {
+                    live[rangeMap[key][0]] = parseInt(range.value, 10) || 0;
+                    paintPreview();
+                }
+            });
+        });
+    }
+
+    // Favourite ticks must not also submit the appearance form.
+    document.querySelectorAll('.theme-fav').forEach(function (star) {
+        star.addEventListener('click', function (event) {
+            event.stopPropagation();
+        });
+    });
+
+    // Recovery codes: copy or download, from the one-time panel.
+    document.querySelectorAll('[data-copy-recovery]').forEach(function (button) {
+        button.addEventListener('click', function () {
+            var text = button.getAttribute('data-copy-recovery') || '';
+            var done = function () {
+                var old = button.textContent;
+                button.textContent = 'Copied';
+                window.setTimeout(function () { button.textContent = old; }, 1600);
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(done, done);
+            } else {
+                window.prompt('Copy these codes:', text);
+            }
+        });
+    });
+    document.querySelectorAll('[data-download-recovery]').forEach(function (button) {
+        button.addEventListener('click', function () {
+            var text = button.getAttribute('data-recovery-text') || '';
+            var blob = new Blob(['Recovery codes\n\n' + text + '\n'], { type: 'text/plain' });
+            var link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = 'recovery-codes.txt';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(link.href);
+        });
+    });
 
     // Stop a second submit while the first one is still running.
     // The button is not disabled: Chromium cancels a submit whose own button

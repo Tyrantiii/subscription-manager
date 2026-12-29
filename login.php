@@ -22,6 +22,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         $problem = attempt_login($email, $password);
         if ($problem === null) {
+            // With two-factor on, attempt_login leaves the user pending and
+            // the next page asks for the second factor.
+            if (current_user() === null) {
+                redirect('twofactor.php');
+            }
             flash('success', 'Signed in. Your dashboard is ready.');
             redirect('dashboard.php');
         }
@@ -34,6 +39,10 @@ require __DIR__ . '/templates/auth_header.php';
 ?>
 <h2 class="auth-title">Sign in</h2>
 <p class="auth-note">Use the account you registered with.</p>
+
+<?php if (isset($_GET['ended'])): ?>
+    <div class="alert alert-info" role="alert">That session was ended from the Security page. Sign in again.</div>
+<?php endif; ?>
 
 <?php if (isset($formErrors['form'])): ?>
     <div class="alert alert-error" role="alert"><?= e($formErrors['form']) ?></div>

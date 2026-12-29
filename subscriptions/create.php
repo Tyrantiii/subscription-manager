@@ -17,10 +17,15 @@ $formValues = [
     'description'          => '',
     'cost'                 => '',
     'currency'             => $user['base_currency'],
-    'billing_cycle'        => 'monthly',
+    'billing_cycle'        => (string) pref('default_cycle', 'monthly'),
     'custom_interval_days' => '',
     'start_date'           => today(),
-    'next_renewal_date'    => renewal_nth_date(today(), 'monthly', null, 1),
+    'next_renewal_date'    => renewal_nth_date(
+        today(),
+        (string) pref('default_cycle', 'monthly'),
+        30,
+        1
+    ),
     'status'               => 'active',
     'notes'                => '',
 ];

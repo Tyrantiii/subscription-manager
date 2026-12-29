@@ -15,10 +15,21 @@ No framework.
 - Record payments by hand. A repeated submit cannot create two payments.
 - See reminders when a renewal is inside your reminder window.
 - Read reports: monthly cost, yearly cost, spend per category, paid per month.
-- Change your name, report currency and reminder days.
-- Use light mode, dark mode, or follow the Windows setting. A button in the top
-  bar moves between the three and shows the current one. The browser remembers
-  the choice.
+- Open the **Settings** centre with three sections: Account, System and Security.
+- Change your name, username, email (with a 6-digit code to the new address) and
+  password. A password change signs out every other device.
+- Use light mode, dark mode, the system setting or an automatic day/night
+  schedule. Choose from 49 themes in 12 groups, mark favourites, and pick a
+  wallpaper with its own opacity, blur, brightness and saturation. Compact or
+  comfortable density and reduced motion are saved with the account.
+- Set time zone, date format and default billing period. Dates on every page
+  follow the chosen format.
+- Add a backup email and verify it. Turn on two-factor verification with an
+  authenticator app (TOTP) or an email code. Ten recovery codes are shown once
+  and stored only as hashes. See active sessions, end one or all others, and read
+  recent security activity.
+- The dashboard has two bar charts: monthly cost by category, and money paid in
+  the last 6 months. Reports add a 3, 6, 12 or 24 month view for payments.
 - Pick from 33 common services (Netflix, Spotify, YouTube, Amazon Prime, ChatGPT,
   Microsoft 365 and more). The tile fills the name and the category, and the
   logo then shows in the lists, the payments and the details page.
@@ -42,7 +53,12 @@ No framework.
 3. Open <http://localhost/phpmyadmin>.
 
 4. Click **Import** on the server (not inside a database), choose `sql/schema.sql`, and run it.
-   This creates the database `subscription_manager` and its tables.
+   This creates the database `subscription_manager` and all its tables, including the
+   settings and security tables.
+
+   If the database already exists from an earlier version, import
+   `sql/migrations/2026-12-settings-center.sql` instead. It adds the new columns and tables
+   without touching your subscriptions or payments.
 
 5. Import `sql/seed.sql` the same way. It adds the eight categories and the demo account.
 
@@ -184,20 +200,29 @@ How a page works, in order:
 These are deliberate. Each one is small enough to explain and to defend.
 
 1. **Reminders appear while you use the application.** They are created by a
-   query when a page loads. There is no scheduled task, and no email or SMS,
-   because no mail service is configured.
-2. **One currency is reported at a time.** Each subscription stores its own
+   query when a page loads. There is no scheduled task and no reminder email.
+2. **No mail service is configured in this project.** Email codes for an email
+   change, a backup email or email two-factor are written to
+   `storage/mail.log` while `APP_DEBUG` is on. Set `MAIL_ENABLED=1` and
+   configure PHP `mail()` (or replace `send_system_email()`) to deliver them.
+3. **One currency is reported at a time.** Each subscription stores its own
    currency, and reports never add different currencies together.
-3. **Categories are fixed.** Eight seeded categories, not editable. This keeps
+4. **Categories are fixed.** Eight seeded categories, not editable. This keeps
    category reports comparable between users.
-4. **A subscription with payments cannot be deleted.** Set it to cancelled
+5. **A subscription with payments cannot be deleted.** Set it to cancelled
    instead, so the payment history stays true.
-5. **Login throttling is per session, not per IP address.** A new browser gets a
+6. **Login throttling is per session, not per IP address.** A new browser gets a
    new counter.
-6. **No password reset by email.** There is no mail service.
-7. **Payments are entered by hand.** Nothing is imported from a bank.
-8. **Subscriptions are entered by hand.** There is no provider connection or email scan in
-   this first phase. Those parts wait for a later phase.
+7. **No password reset by email.** Account recovery is limited to a saved
+   recovery code or the verified backup email; a reset link is not built.
+8. **SMS is not offered.** No SMS provider is configured, so the app cannot send
+   or verify SMS codes. A saved phone number stays marked "Not verified".
+9. **No wallpaper upload.** The app ships 10 built-in wallpaper gradients. An
+   uploaded image is not supported.
+10. **The interface is English only.** There is no language selector, because no
+    translation files exist yet.
+11. **Payments are entered by hand.** Nothing is imported from a bank.
+12. **Subscriptions are entered by hand.** There is no provider connection or email scan.
 
 ---
 

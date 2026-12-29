@@ -23,6 +23,19 @@ $baseMonthly = $spend[$baseCurrency]['monthly'] ?? 0;
 $baseYearly = $spend[$baseCurrency]['yearly'] ?? 0;
 $otherCurrencies = array_diff(array_keys($spend), [$baseCurrency]);
 
+// Charts: real sums only. Category bars use monthly equivalents in the
+// report currency; the payment bars use money actually recorded.
+$byCategory = report_spend_by_category($userId, $baseCurrency);
+$paidMonths = report_payments_by_month($userId, $baseCurrency, 6);
+$categoryMax = 0;
+foreach ($byCategory as $row) {
+    $categoryMax = max($categoryMax, (int) $row['monthly']);
+}
+$monthMax = 0;
+foreach ($paidMonths as $row) {
+    $monthMax = max($monthMax, (int) $row['cents']);
+}
+
 $pageTitle = 'Dashboard';
 $activeNav = 'dashboard';
 require __DIR__ . '/templates/header.php';
@@ -67,6 +80,64 @@ require __DIR__ . '/templates/header.php';
         and are not added to <?= e($baseCurrency) ?>.
     </div>
 <?php endif; ?>
+
+<div class="two-col">
+    <div class="panel">
+        <div class="panel-head">
+            <h3>Monthly cost by category (<?= e($baseCurrency) ?>)</h3>
+            <a class="panel-link" href="<?= e(url('reports/index.php')) ?>">Full report</a>
+        </div>
+        <div class="panel-body">
+            <?php if (!$byCategory): ?>
+                <div class="empty">
+                    <h4>No active subscriptions</h4>
+                    <p>Add an active subscription in <?= e($baseCurrency) ?> to fill this chart.</p>
+                </div>
+            <?php else: ?>
+                <div class="chart">
+                    <?php foreach ($byCategory as $row): ?>
+                        <?php $width = $categoryMax > 0 ? round($row['monthly'] / $categoryMax * 100) : 0; ?>
+                        <div class="chart-row">
+                            <span class="chart-label"><?= e($row['name']) ?> (<?= (int) $row['count'] ?>)</span>
+                            <span class="chart-track">
+                                <span class="chart-bar" style="width: <?= (int) $width ?>%"></span>
+                            </span>
+                            <span class="chart-value"><?= e(display_money((int) $row['monthly'], $baseCurrency)) ?></span>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-head">
+            <h3>Paid per month, last 6 months (<?= e($baseCurrency) ?>)</h3>
+            <a class="panel-link" href="<?= e(url('payments/index.php')) ?>">Payments</a>
+        </div>
+        <div class="panel-body">
+            <?php if ($monthMax === 0): ?>
+                <div class="empty">
+                    <h4>No payments in this period</h4>
+                    <p>Record a payment and this chart fills in.</p>
+                </div>
+            <?php else: ?>
+                <div class="chart">
+                    <?php foreach ($paidMonths as $row): ?>
+                        <?php $width = $monthMax > 0 ? round($row['cents'] / $monthMax * 100) : 0; ?>
+                        <div class="chart-row">
+                            <span class="chart-label"><?= e($row['label']) ?></span>
+                            <span class="chart-track">
+                                <span class="chart-bar alt" style="width: <?= (int) $width ?>%"></span>
+                            </span>
+                            <span class="chart-value"><?= e(display_money((int) $row['cents'], $baseCurrency)) ?></span>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+        </div>
+    </div>
+</div>
 
 <div class="two-col">
     <div>

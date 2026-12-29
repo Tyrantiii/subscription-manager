@@ -130,7 +130,15 @@ function format_date(?string $date): string
         return '—';
     }
     $ts = strtotime($date);
-    return $ts === false ? '—' : date('j M Y', $ts);
+    if ($ts === false) {
+        return '—';
+    }
+    // The format comes from the user's General preferences.
+    $format = (string) ($GLOBALS['sms_date_format'] ?? 'j M Y');
+    if (!array_key_exists($format, date_format_options())) {
+        $format = 'j M Y';
+    }
+    return date($format, $ts);
 }
 
 function today(): string

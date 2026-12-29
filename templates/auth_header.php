@@ -16,6 +16,7 @@ $authTitle = $pageTitle ?? 'Sign in';
     <?php include __DIR__ . '/theme_boot.php'; ?>
     <link rel="stylesheet" href="<?= e(url('assets/vendor/bootstrap/bootstrap.min.css')) ?>">
     <link rel="stylesheet" href="<?= e(url('assets/css/app.css')) ?>">
+    <?php include __DIR__ . '/theme_assets.php'; ?>
 </head>
 <body>
 <div class="auth-shell">

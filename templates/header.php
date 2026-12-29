@@ -41,6 +41,7 @@ $navItems = [
     <?php include __DIR__ . '/theme_boot.php'; ?>
     <link rel="stylesheet" href="<?= e(url('assets/vendor/bootstrap/bootstrap.min.css')) ?>">
     <link rel="stylesheet" href="<?= e(url('assets/css/app.css')) ?>">
+    <?php include __DIR__ . '/theme_assets.php'; ?>
 </head>
 <body>
 <div class="app-shell">
@@ -82,9 +83,16 @@ $navItems = [
             <button type="button" class="icon-btn" id="navToggle" aria-label="Open menu">Menu</button>
             <h1><?= e($frameTitle) ?></h1>
             <div class="topbar-spacer"></div>
-            <button type="button" class="theme-btn" data-theme-toggle>System theme</button>
+            <form method="post" action="<?= e(url('settings.php')) ?>" class="theme-form">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="cycle_theme">
+                <input type="hidden" name="return" value="<?= e((string) ($_SERVER['REQUEST_URI'] ?? '')) ?>">
+                <button type="submit" class="theme-btn" data-theme-toggle>System theme</button>
+            </form>
             <?php if ($frameUser): ?>
-                <span class="user-chip"><?= e($frameUser['full_name']) ?></span>
+                <span class="user-chip">
+                    <?php if (!empty($frameUser['username'])): ?>@<?= e($frameUser['username']) ?><?php else: ?><?= e($frameUser['full_name']) ?><?php endif; ?>
+                </span>
             <?php endif; ?>
         </header>
 

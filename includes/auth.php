@@ -7,28 +7,34 @@ defined('APP_BOOTSTRAP') or exit('Direct access is not allowed.');
 /** The signed-in user, or null. Cached for the request. */
 function current_user(): ?array
 {
-    static $cached = null;
-    static $loaded = false;
-
-    if ($loaded) {
-        return $cached;
+    if (!empty($GLOBALS['sms_user_loaded'])) {
+        return $GLOBALS['sms_user_cache'] ?? null;
     }
-    $loaded = true;
+    $GLOBALS['sms_user_loaded'] = true;
 
     $id = (int) ($_SESSION['user_id'] ?? 0);
     if ($id <= 0) {
+        $GLOBALS['sms_user_cache'] = null;
         return null;
     }
 
     $stmt = db()->prepare(
-        'SELECT id, full_name, email, base_currency, reminder_lead_days, last_login_at, created_at
+        'SELECT id, full_name, username, email, base_currency, reminder_lead_days,
+                last_login_at, last_password_changed_at, created_at
          FROM users WHERE id = ? LIMIT 1'
     );
     $stmt->execute([$id]);
     $user = $stmt->fetch();
 
-    $cached = $user ?: null;
-    return $cached;
+    $GLOBALS['sms_user_cache'] = $user ?: null;
+    return $GLOBALS['sms_user_cache'];
+}
+
+/** Drop the request cache after a sign-in or sign-out inside a request. */
+function current_user_forget(): void
+{
+    $GLOBALS['sms_user_loaded'] = false;
+    $GLOBALS['sms_user_cache'] = null;
 }
 
 /**
@@ -52,6 +58,32 @@ function require_login(): array
         redirect('login.php');
     }
     $_SESSION['last_activity'] = time();
+
+    // A session ended from the Security page is refused on its next request,
+    // whatever store the session data uses.
+    $sid = session_id();
+    $row = null;
+    if ($sid !== '') {
+        $stmt = db()->prepare('SELECT id, user_id, revoked, last_seen FROM user_sessions WHERE session_id = ? LIMIT 1');
+        $stmt->execute([$sid]);
+        $row = $stmt->fetch() ?: null;
+    }
+
+    if ($row !== null) {
+        if ((int) $row['user_id'] !== (int) $user['id'] || (int) $row['revoked'] === 1) {
+            logout_user();
+            redirect('login.php?ended=1');
+        }
+        if (time() - strtotime((string) $row['last_seen']) > 60) {
+            db()->prepare('UPDATE user_sessions SET last_seen = NOW(), ip = ? WHERE id = ?')
+                ->execute([client_ip(), (int) $row['id']]);
+        }
+    } else {
+        // A session opened before this feature existed gets a row now.
+        session_register((int) $user['id']);
+    }
+
+    apply_user_context($user);
 
     return $user;
 }
@@ -88,7 +120,7 @@ function attempt_login(string $email, string $password): ?string
         return 'Too many failed attempts. Wait ' . LOGIN_WINDOW_MINUTES . ' minutes and try again.';
     }
 
-    $stmt = db()->prepare('SELECT id, password_hash FROM users WHERE email = ? LIMIT 1');
+    $stmt = db()->prepare('SELECT id, password_hash, twofa_enabled FROM users WHERE email = ? LIMIT 1');
     $stmt->execute([strtolower(trim($email))]);
     $row = $stmt->fetch();
 
@@ -97,17 +129,42 @@ function attempt_login(string $email, string $password): ?string
         return 'Email or password is not correct.';
     }
 
+    unset($_SESSION['login_attempts']);
+
+    // With two-factor on, the password is only the first step. No signed-in
+    // user id is set until the second factor is accepted.
+    if ((int) $row['twofa_enabled'] === 1) {
+        session_regenerate_id(true);
+        unset($_SESSION['user_id']);
+        current_user_forget();
+        $_SESSION['2fa_pending'] = [
+            'user_id' => (int) $row['id'],
+            'started' => time(),
+            'tries'   => 0,
+            'email_sent' => false,
+        ];
+        csrf_rotate();
+        return null;
+    }
+
+    complete_login((int) $row['id']);
+    return null;
+}
+
+/** Finish a sign-in: new session id, remember the user, record the session. */
+function complete_login(int $userId, string $method = 'password'): void
+{
     // A new session id after sign-in stops session fixation.
     session_regenerate_id(true);
-    $_SESSION['user_id'] = (int) $row['id'];
+    $_SESSION['user_id'] = $userId;
     $_SESSION['last_activity'] = time();
-    unset($_SESSION['login_attempts']);
+    unset($_SESSION['2fa_pending'], $_SESSION['login_attempts']);
+    current_user_forget();
     csrf_rotate();
 
-    $update = db()->prepare('UPDATE users SET last_login_at = NOW() WHERE id = ?');
-    $update->execute([(int) $row['id']]);
-
-    return null;
+    db()->prepare('UPDATE users SET last_login_at = NOW() WHERE id = ?')->execute([$userId]);
+    session_register($userId);
+    security_event($userId, $method === '2fa' ? 'login_2fa' : 'login', session_device_label(client_agent()));
 }
 
 /** Create an account. Returns [userId, error]. */

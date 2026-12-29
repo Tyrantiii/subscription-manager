@@ -28,6 +28,12 @@ DROP TABLE IF EXISTS subscription_sources;
 DROP TABLE IF EXISTS integration_tokens;
 DROP TABLE IF EXISTS connected_accounts;
 DROP TABLE IF EXISTS providers;
+DROP TABLE IF EXISTS recovery_codes;
+DROP TABLE IF EXISTS verification_codes;
+DROP TABLE IF EXISTS security_events;
+DROP TABLE IF EXISTS user_sessions;
+DROP TABLE IF EXISTS user_theme_favorites;
+DROP TABLE IF EXISTS user_preferences;
 DROP TABLE IF EXISTS notifications;
 DROP TABLE IF EXISTS payments;
 DROP TABLE IF EXISTS subscriptions;
@@ -57,7 +63,16 @@ CREATE TABLE sessions (
 CREATE TABLE users (
     id                 INT UNSIGNED    NOT NULL AUTO_INCREMENT,
     full_name          VARCHAR(100)    NOT NULL,
+    username           VARCHAR(30)     NULL,
     email              VARCHAR(190)    NOT NULL,
+    backup_email       VARCHAR(190)    NULL,
+    backup_email_verified_at DATETIME  NULL,
+    phone              VARCHAR(32)     NULL,
+    phone_verified_at  DATETIME        NULL,
+    twofa_enabled      TINYINT(1)      NOT NULL DEFAULT 0,
+    twofa_method       VARCHAR(16)     NULL,
+    twofa_secret       VARCHAR(64)     NULL,
+    last_password_changed_at DATETIME NULL,
     password_hash      VARCHAR(255)    NOT NULL,
     base_currency      CHAR(3)         NOT NULL DEFAULT 'USD',
     reminder_lead_days TINYINT UNSIGNED NOT NULL DEFAULT 7,
@@ -66,6 +81,7 @@ CREATE TABLE users (
     updated_at         TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY uq_users_email (email),
+    UNIQUE KEY uq_users_username (username),
     CONSTRAINT chk_users_reminder_days CHECK (reminder_lead_days BETWEEN 1 AND 60)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
@@ -172,4 +188,95 @@ CREATE TABLE notifications (
         FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
     CONSTRAINT fk_notifications_subscription
         FOREIGN KEY (subscription_id) REFERENCES subscriptions (id) ON DELETE CASCADE
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------
+-- 6. user_preferences
+-- Appearance, wallpaper and general options. One row per user.
+-- ---------------------------------------------------------------------
+CREATE TABLE user_preferences (
+    user_id              INT UNSIGNED  NOT NULL,
+    theme_mode           ENUM('light', 'dark', 'system', 'auto') NOT NULL DEFAULT 'system',
+    auto_dark_from       TIME          NOT NULL DEFAULT '19:00:00',
+    auto_light_from      TIME          NOT NULL DEFAULT '07:00:00',
+    theme_name           VARCHAR(40)   NOT NULL DEFAULT 'default',
+    wallpaper            VARCHAR(40)   NOT NULL DEFAULT 'none',
+    wallpaper_opacity    TINYINT UNSIGNED NOT NULL DEFAULT 35,
+    wallpaper_blur       TINYINT UNSIGNED NOT NULL DEFAULT 12,
+    wallpaper_brightness TINYINT UNSIGNED NOT NULL DEFAULT 100,
+    wallpaper_saturation TINYINT UNSIGNED NOT NULL DEFAULT 100,
+    density              ENUM('comfortable', 'compact') NOT NULL DEFAULT 'comfortable',
+    reduced_motion       TINYINT(1)    NOT NULL DEFAULT 0,
+    date_format          VARCHAR(20)   NOT NULL DEFAULT 'j M Y',
+    timezone             VARCHAR(64)   NOT NULL DEFAULT 'Africa/Dar_es_Salaam',
+    default_cycle        ENUM('weekly', 'monthly', 'quarterly', 'yearly', 'custom') NOT NULL DEFAULT 'monthly',
+    updated_at           TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id),
+    CONSTRAINT fk_prefs_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+CREATE TABLE user_theme_favorites (
+    user_id    INT UNSIGNED NOT NULL,
+    theme_name VARCHAR(40)  NOT NULL,
+    created_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, theme_name),
+    CONSTRAINT fk_fav_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------
+-- 7. user_sessions
+-- One row per signed-in browser. Revoking the row ends that session.
+-- ---------------------------------------------------------------------
+CREATE TABLE user_sessions (
+    id         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id    INT UNSIGNED NOT NULL,
+    session_id VARCHAR(128) NOT NULL,
+    ip         VARCHAR(45)  NULL,
+    user_agent VARCHAR(255) NULL,
+    created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_seen  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    revoked    TINYINT(1)   NOT NULL DEFAULT 0,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_user_sessions_sid (session_id),
+    KEY idx_user_sessions_user (user_id, revoked),
+    CONSTRAINT fk_usessions_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+CREATE TABLE security_events (
+    id         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id    INT UNSIGNED NOT NULL,
+    event      VARCHAR(40)  NOT NULL,
+    detail     VARCHAR(255) NULL,
+    ip         VARCHAR(45)  NULL,
+    user_agent VARCHAR(255) NULL,
+    created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_security_events_user (user_id, created_at),
+    CONSTRAINT fk_sevents_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+CREATE TABLE verification_codes (
+    id         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id    INT UNSIGNED NOT NULL,
+    purpose    VARCHAR(30)  NOT NULL,
+    target     VARCHAR(190) NOT NULL,
+    code_hash  VARCHAR(255) NOT NULL,
+    expires_at DATETIME     NOT NULL,
+    used_at    DATETIME     NULL,
+    attempts   TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_verification_user (user_id, purpose, used_at),
+    CONSTRAINT fk_vcodes_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+CREATE TABLE recovery_codes (
+    id         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id    INT UNSIGNED NOT NULL,
+    code_hash  VARCHAR(255) NOT NULL,
+    used_at    DATETIME     NULL,
+    created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_recovery_user (user_id, used_at),
+    CONSTRAINT fk_recovery_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
