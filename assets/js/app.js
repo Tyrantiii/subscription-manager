@@ -6,30 +6,52 @@
 (function () {
     'use strict';
 
-    // Light and dark mode. The choice is kept in this browser only.
+    // Theme: system, light, dark. The button moves to the next one and
+    // shows the current one. The choice is kept in this browser only.
     var themeButtons = document.querySelectorAll('[data-theme-toggle]');
     var root = document.documentElement;
     if (themeButtons.length) {
-        var syncThemeButton = function () {
-            var dark = root.getAttribute('data-theme') === 'dark';
+        var order = ['system', 'light', 'dark'];
+        var labels = { system: 'System theme', light: 'Light mode', dark: 'Dark mode' };
+        var nextLabels = { system: 'light mode', light: 'dark mode', dark: 'the system setting' };
+        var media = window.matchMedia('(prefers-color-scheme: dark)');
+        var choice = root.getAttribute('data-theme-choice') || 'system';
+
+        var paint = function () {
+            var theme = choice === 'system' ? (media.matches ? 'dark' : 'light') : choice;
+            root.setAttribute('data-theme-choice', choice);
+            root.setAttribute('data-theme', theme);
             themeButtons.forEach(function (button) {
-                button.textContent = dark ? 'Light mode' : 'Dark mode';
-                button.setAttribute('aria-pressed', dark ? 'true' : 'false');
+                button.textContent = labels[choice];
+                button.setAttribute('title', 'Theme: ' + labels[choice].toLowerCase() + '. Click for ' + nextLabels[choice] + '.');
             });
         };
+
         themeButtons.forEach(function (button) {
             button.addEventListener('click', function () {
-                var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-                root.setAttribute('data-theme', next);
+                choice = order[(order.indexOf(choice) + 1) % order.length];
                 try {
-                    localStorage.setItem('sms-theme', next);
+                    localStorage.setItem('sms-theme', choice);
                 } catch (e) {
                     /* Storage can be blocked. The theme still changes for this page. */
                 }
-                syncThemeButton();
+                paint();
             });
         });
-        syncThemeButton();
+
+        // While the choice is system, a change in the operating system shows at once.
+        var onSystemChange = function () {
+            if (choice === 'system') {
+                paint();
+            }
+        };
+        if (media.addEventListener) {
+            media.addEventListener('change', onSystemChange);
+        } else if (media.addListener) {
+            media.addListener(onSystemChange);
+        }
+
+        paint();
     }
 
     // Mobile sidebar.

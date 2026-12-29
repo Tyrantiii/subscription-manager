@@ -66,7 +66,7 @@ $navItems = [
             <button type="button" class="icon-btn" id="navToggle" aria-label="Open menu">Menu</button>
             <h1><?= e($frameTitle) ?></h1>
             <div class="topbar-spacer"></div>
-            <button type="button" class="theme-btn" data-theme-toggle aria-pressed="false">Dark mode</button>
+            <button type="button" class="theme-btn" data-theme-toggle>System theme</button>
             <?php if ($frameUser): ?>
                 <span class="user-chip"><?= e($frameUser['full_name']) ?></span>
             <?php endif; ?>

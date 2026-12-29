@@ -152,8 +152,10 @@ every signed-in page, and at the top of the sign-in and register card.
 | Check | Result |
 |---|---|
 | A first visit follows the operating system setting | pass |
-| Button switches light and dark, and its label changes with it | pass |
+| Button moves system, light, dark, then system again | pass |
+| Button text shows the current choice | pass |
 | The choice survives a page change and a reload | pass |
+| A saved system choice follows the operating system again | pass |
 | Dashboard, Settings, Reports, Add subscription and Sign in in dark | all readable, no console errors, all requests 200 |
 | Disabled email field in dark | failed at first (white box), fixed, then pass |
 | Text and background stay readable at 390px | pass, no sideways page scroll |

@@ -25,6 +25,6 @@ $authTitle = $pageTitle ?? 'Sign in';
                 <div class="brand-name"><?= e(APP_NAME) ?></div>
                 <div class="auth-sub"><?= e($authTitle) ?></div>
             </div>
-            <button type="button" class="theme-btn" data-theme-toggle aria-pressed="false">Dark mode</button>
+            <button type="button" class="theme-btn" data-theme-toggle>System theme</button>
         </div>
         <?php include __DIR__ . '/flash.php'; ?>
