@@ -1,6 +1,10 @@
 <?php
 /**
- * Subscription list with search, filters and paging.
+ * Subscription list with search, filters, paging and three layouts.
+ *
+ * The same records are drawn once. The buttons on the right only change a
+ * class on the list, so grid, compact grid and list show the same data and
+ * every link works in all three.
  */
 require_once __DIR__ . '/../includes/bootstrap.php';
 
@@ -33,6 +37,28 @@ require __DIR__ . '/../templates/header.php';
         <p><?= (int) $totalSubscriptions ?> total · <?= (int) $counts['active'] ?> active</p>
     </div>
     <div class="head-actions">
+        <div class="view-switch" role="group" aria-label="Layout">
+            <button type="button" class="view-btn" data-view-btn="grid" aria-pressed="true" title="Grid view">
+                <svg class="view-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/>
+                    <rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>
+                </svg>
+                <span class="view-btn-text">Grid</span>
+            </button>
+            <button type="button" class="view-btn" data-view-btn="compact" aria-pressed="false" title="Compact grid view">
+                <svg class="view-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3.5" y="4.5" width="5" height="5" rx="1"/><rect x="10.5" y="4.5" width="5" height="5" rx="1"/><rect x="17.5" y="4.5" width="3" height="5" rx="1"/>
+                    <rect x="3.5" y="14.5" width="5" height="5" rx="1"/><rect x="10.5" y="14.5" width="5" height="5" rx="1"/><rect x="17.5" y="14.5" width="3" height="5" rx="1"/>
+                </svg>
+                <span class="view-btn-text">Compact</span>
+            </button>
+            <button type="button" class="view-btn" data-view-btn="list" aria-pressed="false" title="List view">
+                <svg class="view-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                    <path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>
+                </svg>
+                <span class="view-btn-text">List</span>
+            </button>
+        </div>
         <a class="btn btn-primary" href="<?= e(url('subscriptions/create.php')) ?>">Add subscription</a>
     </div>
 </div>
@@ -91,52 +117,56 @@ require __DIR__ . '/../templates/header.php';
             <?php endif; ?>
         </div>
     <?php else: ?>
-        <div class="table-wrap">
-            <table class="data" data-live-table>
-                <thead>
-                    <tr>
-                        <th>Service</th>
-                        <th class="num">Cost</th>
-                        <th>Cycle</th>
-                        <th>Next renewal</th>
-                        <th>Status</th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody>
-                <?php foreach ($list['rows'] as $sub): ?>
-                    <?php $state = renewal_state($sub['next_renewal_date']); ?>
-                    <tr>
-                        <td class="cell-strong">
-                            <div class="svc">
-                                <?= brand_logo($sub['service_name']) ?>
-                                <div class="svc-text">
-                                    <a href="<?= e(url('subscriptions/view.php?id=' . (int) $sub['id'])) ?>">
-                                        <?= e($sub['service_name']) ?>
-                                    </a>
-                                    <div class="cell-sub"><?= e($sub['category_name']) ?></div>
-                                </div>
-                            </div>
-                        </td>
-                        <td class="num"><?= e(display_amount($sub['cost'], $sub['currency'])) ?></td>
-                        <td class="nowrap"><?= e(cycle_label($sub['billing_cycle'], $sub['custom_interval_days'] !== null ? (int) $sub['custom_interval_days'] : null)) ?></td>
-                        <td class="nowrap">
-                            <?= e(format_date($sub['next_renewal_date'])) ?>
-                            <div class="cell-sub"><?= e($state['label']) ?></div>
-                        </td>
-                        <td>
-                            <span class="pill <?= e(status_class($sub['status'])) ?>">
-                                <?= e(status_label($sub['status'])) ?>
-                            </span>
-                        </td>
-                        <td class="row-actions">
-                            <a href="<?= e(url('subscriptions/view.php?id=' . (int) $sub['id'])) ?>">View</a>
-                            <a href="<?= e(url('subscriptions/edit.php?id=' . (int) $sub['id'])) ?>">Edit</a>
-                        </td>
-                    </tr>
-                <?php endforeach; ?>
-                </tbody>
-            </table>
+        <div class="subs-view" data-subs-view data-view="grid">
+            <?php foreach ($list['rows'] as $sub): ?>
+                <?php
+                $state = renewal_state($sub['next_renewal_date']);
+                $renewalPill = $state['class'] === 'muted' ? '' : ' ' . $state['class'];
+                $interval = $sub['custom_interval_days'] !== null ? (int) $sub['custom_interval_days'] : null;
+                ?>
+                <article class="sub-card" data-live-item>
+                    <div class="sub-head">
+                        <?= brand_logo($sub['service_name'], 'is-lg') ?>
+                        <div class="sub-id">
+                            <a class="sub-name" href="<?= e(url('subscriptions/view.php?id=' . (int) $sub['id'])) ?>">
+                                <?= e($sub['service_name']) ?>
+                            </a>
+                            <div class="sub-cat"><?= e($sub['category_name']) ?></div>
+                        </div>
+                        <span class="pill <?= e(status_class($sub['status'])) ?>">
+                            <?= e(status_label($sub['status'])) ?>
+                        </span>
+                    </div>
+
+                    <dl class="sub-meta">
+                        <div>
+                            <dt>Cost</dt>
+                            <dd><?= e(display_amount($sub['cost'], $sub['currency'])) ?></dd>
+                        </div>
+                        <div>
+                            <dt>Cycle</dt>
+                            <dd><?= e(cycle_label($sub['billing_cycle'], $interval)) ?></dd>
+                        </div>
+                        <div>
+                            <dt>Next renewal</dt>
+                            <dd>
+                                <span class="nowrap"><?= e(format_date($sub['next_renewal_date'])) ?></span>
+                                <span class="pill<?= e($renewalPill) ?>"><?= e($state['label']) ?></span>
+                            </dd>
+                        </div>
+                    </dl>
+
+                    <div class="sub-foot">
+                        <a class="btn btn-sm" href="<?= e(url('subscriptions/view.php?id=' . (int) $sub['id'])) ?>">View</a>
+                        <a class="btn btn-sm" href="<?= e(url('subscriptions/edit.php?id=' . (int) $sub['id'])) ?>">Edit</a>
+                    </div>
+                </article>
+            <?php endforeach; ?>
+        </div>
+
+        <div class="empty" data-live-empty hidden>
+            <h4>No match on this page</h4>
+            <p>Nothing on this page matches your search. Use Apply to search every subscription.</p>
         </div>
 
         <?php render_pagination($list['page'], $list['pages'], [

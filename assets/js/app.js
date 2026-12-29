@@ -157,18 +157,18 @@
     }
 
     // ------------------------------------------------------ live list filter
-    // Narrows the rows already on the page. The server search still works.
+    // Narrows the cards already on the page. The server search still works.
     var liveInput = document.querySelector('[data-live-search]');
-    var liveTable = document.querySelector('[data-live-table]');
-    if (liveInput && liveTable) {
-        var liveRows = Array.prototype.slice.call(liveTable.querySelectorAll('tbody tr'));
+    var liveItems = Array.prototype.slice.call(document.querySelectorAll('[data-live-item]'));
+    if (liveInput && liveItems.length) {
         var liveNote = document.querySelector('[data-live-note]');
+        var liveEmpty = document.querySelector('[data-live-empty]');
         var runLive = function () {
             var query = liveInput.value.trim().toLowerCase();
             var shown = 0;
-            liveRows.forEach(function (row) {
-                var hit = query === '' || row.textContent.toLowerCase().indexOf(query) !== -1;
-                row.hidden = !hit;
+            liveItems.forEach(function (item) {
+                var hit = query === '' || item.textContent.toLowerCase().indexOf(query) !== -1;
+                item.hidden = !hit;
                 if (hit) {
                     shown++;
                 }
@@ -177,11 +177,50 @@
                 liveNote.hidden = query === '';
                 liveNote.textContent = query === ''
                     ? ''
-                    : shown + ' of ' + liveRows.length + ' rows on this page match';
+                    : shown + ' of ' + liveItems.length + ' shown';
+            }
+            if (liveEmpty) {
+                liveEmpty.hidden = !(query !== '' && shown === 0);
             }
         };
         liveInput.addEventListener('input', runLive);
         runLive();
+    }
+
+    // ------------------------------------------------------ subscription layout
+    // Grid, compact grid and list draw the same cards. The choice is kept in
+    // this browser, so a reload does not move the user back to the grid.
+    var viewRoot = document.querySelector('[data-subs-view]');
+    var viewButtons = Array.prototype.slice.call(document.querySelectorAll('[data-view-btn]'));
+    if (viewRoot && viewButtons.length) {
+        var views = ['grid', 'compact', 'list'];
+        var paintView = function (name) {
+            viewRoot.setAttribute('data-view', name);
+            viewButtons.forEach(function (button) {
+                var on = button.getAttribute('data-view-btn') === name;
+                button.classList.toggle('is-active', on);
+                button.setAttribute('aria-pressed', on ? 'true' : 'false');
+            });
+        };
+        var savedView = 'grid';
+        try {
+            savedView = localStorage.getItem('sms-subs-view') || 'grid';
+        } catch (e) {
+            /* Storage can be blocked. The grid still works. */
+        }
+        paintView(views.indexOf(savedView) === -1 ? 'grid' : savedView);
+
+        viewButtons.forEach(function (button) {
+            button.addEventListener('click', function () {
+                var name = button.getAttribute('data-view-btn');
+                paintView(name);
+                try {
+                    localStorage.setItem('sms-subs-view', name);
+                } catch (e) {
+                    /* Not saved, but the layout changed for this page. */
+                }
+            });
+        });
     }
 
     // Stop a second submit while the first one is still running.

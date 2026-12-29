@@ -22,8 +22,10 @@ No framework.
 - Pick from 33 common services (Netflix, Spotify, YouTube, Amazon Prime, ChatGPT,
   Microsoft 365 and more). The tile fills the name and the category, and the
   logo then shows in the lists, the payments and the details page.
-- Search the subscription list as you type. Each sidebar item has an icon that
-  shows the current page.
+- See subscriptions as cards with their logo, cost, cycle, status and next
+  renewal. Three buttons switch between grid, compact grid and list, and the
+  browser remembers the one you picked. Search filters the cards as you type.
+- Each sidebar item has an icon that shows the current page.
 
 ---
 

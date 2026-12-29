@@ -245,3 +245,30 @@ Save did nothing. `assets/js/app.js` now clears that flag on `input` and on
 `invalid`.
 
 Not tested: a real phone, and Safari or Firefox.
+
+## 9. Subscriptions page: cards and three views
+
+The table became a card for each subscription. The same markup draws all
+three layouts, so a filter, a page link and a card link work in every view.
+
+Checked at 1440px and 390px with the demo account.
+
+| Check | Result |
+|---|---|
+| Five subscriptions show as five cards, each with logo, name, category, cost, cycle, next renewal, status, View and Edit | pass |
+| Grid view at 1440px | pass, 4 columns, card 266x228 |
+| Compact grid at 1440px | pass, 5 columns, card 215x176, padding 10px |
+| List view at 1440px | pass, one row per subscription, 5 columns, the small field labels hidden |
+| The button for the current view is marked | pass, `aria-pressed` on one button |
+| The chosen view survives a reload | pass, compact stayed compact, and is saved as `sms-subs-view` |
+| Status filter | pass, `status=active` returned 5, `status=cancelled` returned 0 |
+| Category filter | pass, `category_id=1` returned 1 card |
+| Server search | pass, `q=spot` returned 1 card |
+| Paging | pass with 11 test rows, page 1 showed 10 and "Page 1 of 2", page 2 showed the last card |
+| Live filter on cards | pass, "spot" hid 4 of 5, note said "1 of 5 shown" |
+| Live filter with no match | pass, all five hidden and the "No match on this page" panel appeared |
+| Card link opens the subscription | pass, View opened `view.php?id=4` |
+| Mobile at 390px, list view | pass, cards 318px wide, labels shown, view buttons 32px icon-only, no sideways scroll |
+| Dark mode | pass, card `#1B212A`, border `#272E38`, active view button readable |
+
+The test rows added for paging were deleted after the check.

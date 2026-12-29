@@ -394,8 +394,10 @@ Read state: `is_read`, `read_at`. The sidebar badge counts `is_read = 0`.
 - **Dashboard:** 3 figures in one row (active, monthly cost, yearly cost), then two columns:
   upcoming renewals (left, table) and recent payments (right, table). Recent subscriptions as
   a short table under them. No card grid, no charts on this page.
-- **Subscriptions list:** search box, category and status selects, one table: Service, Category,
-  Cost, Cycle, Next renewal, Status, Actions. Row action menu, not 5 buttons.
+- **Subscriptions list:** search box, category and status selects, then one card per subscription:
+  logo, name, category, cost, cycle, next renewal, status, View and Edit. The grid, compact grid
+  and list buttons only change a `data-view` attribute on the list, so every layout shares the same
+  markup, links and filters. The choice is kept in `localStorage` under `sms-subs-view`.
 - **Subscription view:** two columns. Left: details and notes. Right: payment history table plus
   a "Record payment" button.
 - **Reports:** filter row (period, category), then totals, then a category bar chart in CSS, then
