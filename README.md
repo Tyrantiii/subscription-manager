@@ -19,6 +19,11 @@ No framework.
 - Use light mode, dark mode, or follow the Windows setting. A button in the top
   bar moves between the three and shows the current one. The browser remembers
   the choice.
+- Pick from 33 common services (Netflix, Spotify, YouTube, Amazon Prime, ChatGPT,
+  Microsoft 365 and more). The tile fills the name and the category, and the
+  logo then shows in the lists, the payments and the details page.
+- Search the subscription list as you type. Each sidebar item has an icon that
+  shows the current page.
 
 ---
 

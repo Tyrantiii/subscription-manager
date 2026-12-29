@@ -83,10 +83,119 @@
         });
     });
 
+    // ---------------------------------------------------------- service picker
+    // A tile fills the name and the category. Typing a known name does the
+    // same highlight, so both ways of entering a service look the same.
+    var picker = document.querySelector('[data-brand-picker]');
+    var nameField = document.getElementById('service_name');
+    var preview = document.getElementById('brandPreview');
+
+    if (picker && nameField) {
+        var tiles = Array.prototype.slice.call(picker.querySelectorAll('[data-brand-name]'));
+        var brandKey = function (value) {
+            return value.toLowerCase().replace(/[^a-z0-9]/g, '');
+        };
+        var logoOf = function (tile) {
+            var logo = tile.querySelector('.brand-logo');
+            return logo ? logo.outerHTML : '';
+        };
+        // "Spotify Family" still counts as Spotify, the same rule the server
+        // uses to show the logo in lists.
+        var findTile = function (value) {
+            var needle = brandKey(value);
+            if (needle === '') {
+                return null;
+            }
+            var i;
+            for (i = 0; i < tiles.length; i++) {
+                if (brandKey(tiles[i].getAttribute('data-brand-name')) === needle) {
+                    return tiles[i];
+                }
+            }
+            for (i = 0; i < tiles.length; i++) {
+                var key = brandKey(tiles[i].getAttribute('data-brand-name'));
+                if (key.length >= 4 && needle.indexOf(key) !== -1) {
+                    return tiles[i];
+                }
+            }
+            return null;
+        };
+        var syncBrand = function () {
+            var hit = findTile(nameField.value);
+            tiles.forEach(function (tile) {
+                var on = tile === hit;
+                tile.classList.toggle('is-selected', on);
+                tile.setAttribute('aria-pressed', on ? 'true' : 'false');
+            });
+            if (!preview) {
+                return;
+            }
+            var typed = nameField.value.trim();
+            if (hit) {
+                preview.innerHTML = logoOf(hit);
+            } else if (typed !== '') {
+                preview.innerHTML = '<span class="brand-logo is-letter"><span>' +
+                    typed.charAt(0).toUpperCase() + '</span></span>';
+            } else {
+                preview.innerHTML = '';
+            }
+        };
+
+        tiles.forEach(function (tile) {
+            tile.addEventListener('click', function () {
+                nameField.value = tile.getAttribute('data-brand-name');
+                var category = tile.getAttribute('data-brand-category');
+                var select = document.getElementById('category_id');
+                if (select && category && category !== '0') {
+                    select.value = category;
+                }
+                syncBrand();
+            });
+        });
+        nameField.addEventListener('input', syncBrand);
+        syncBrand();
+    }
+
+    // ------------------------------------------------------ live list filter
+    // Narrows the rows already on the page. The server search still works.
+    var liveInput = document.querySelector('[data-live-search]');
+    var liveTable = document.querySelector('[data-live-table]');
+    if (liveInput && liveTable) {
+        var liveRows = Array.prototype.slice.call(liveTable.querySelectorAll('tbody tr'));
+        var liveNote = document.querySelector('[data-live-note]');
+        var runLive = function () {
+            var query = liveInput.value.trim().toLowerCase();
+            var shown = 0;
+            liveRows.forEach(function (row) {
+                var hit = query === '' || row.textContent.toLowerCase().indexOf(query) !== -1;
+                row.hidden = !hit;
+                if (hit) {
+                    shown++;
+                }
+            });
+            if (liveNote) {
+                liveNote.hidden = query === '';
+                liveNote.textContent = query === ''
+                    ? ''
+                    : shown + ' of ' + liveRows.length + ' rows on this page match';
+            }
+        };
+        liveInput.addEventListener('input', runLive);
+        runLive();
+    }
+
     // Stop a second submit while the first one is still running.
     // The button is not disabled: Chromium cancels a submit whose own button
     // was disabled inside the submit event, and the form would never send.
     document.querySelectorAll('form[data-once]').forEach(function (form) {
+        // A browser check that stops the first submit (an empty required
+        // field, for example) must not lock the button for the next try.
+        var release = function () {
+            form.dataset.submitting = '0';
+        };
+        form.addEventListener('input', release);
+        form.addEventListener('invalid', release, true);
+
         form.addEventListener('submit', function (event) {
             if (form.dataset.submitting === '1') {
                 event.preventDefault();

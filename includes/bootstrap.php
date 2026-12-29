@@ -70,6 +70,7 @@ if ($docRoot !== '' && str_starts_with($appRoot, $docRoot)) {
 define('BASE_URL', rtrim($basePath, '/'));
 
 require_once __DIR__ . '/helpers.php';
+require_once __DIR__ . '/brands.php';
 require_once __DIR__ . '/csrf.php';
 require_once __DIR__ . '/validation.php';
 require_once __DIR__ . '/auth.php';

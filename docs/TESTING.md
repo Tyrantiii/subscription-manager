@@ -215,3 +215,33 @@ which uses the same entry file as Vercel.
 
 Not tested: the real Vercel build. This computer has no access to the Vercel
 account, so the live deployment was checked only after you redeploy.
+
+## 8. Service logos and sidebar icons
+
+Logos are 33 local SVG files in `assets/brands/` (Simple Icons, plus the
+Microsoft, Adobe, Slack and Amazon marks from the gilbarbara/logos set and
+Wikimedia). Nothing is loaded from another website at run time.
+
+The logo is found from the saved service name, so no table changed. A name the
+app does not know shows the first letter on a tinted tile.
+
+Checked in Chromium at 1440px and 390px.
+
+| Check | Result |
+|---|---|
+| Every sidebar item shows an icon, and the current page is marked | pass, 7 icons, `aria-current` on the active link |
+| Logos show in the dashboard tables, the subscription list, payments and one subscription page | pass |
+| The add form shows 33 service tiles with logos | pass, 3 columns at 390px, no sideways scroll |
+| A tile fills the service name and the category | pass, Netflix set category "Streaming" |
+| Typing "Spotify Family" shows the Spotify logo beside the field | pass |
+| Typing anything else shows a letter tile | pass |
+| The subscription search filters rows while typing | pass, "net" showed 2 of 5 rows |
+| A new subscription saved through the form keeps its logo | pass, Netflix row created and then deleted |
+| Light and dark mode with logos and icons | both checked, logos stay readable on the light tile |
+
+Bug found during this work: a browser check that stopped a submit (an empty
+required field) left the "form already sending" flag set, so the next click on
+Save did nothing. `assets/js/app.js` now clears that flag on `input` and on
+`invalid`.
+
+Not tested: a real phone, and Safari or Firefox.

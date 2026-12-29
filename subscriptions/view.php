@@ -37,12 +37,15 @@ require __DIR__ . '/../templates/header.php';
 ?>
 
 <div class="page-head">
-    <div>
-        <h2><?= e($subscription['service_name']) ?></h2>
-        <p>
-            <?= e($subscription['category_name']) ?> ·
-            <span class="pill <?= e(status_class($subscription['status'])) ?>"><?= e(status_label($subscription['status'])) ?></span>
-        </p>
+    <div class="head-title">
+        <?= brand_logo($subscription['service_name'], 'is-lg') ?>
+        <div>
+            <h2><?= e($subscription['service_name']) ?></h2>
+            <p>
+                <?= e($subscription['category_name']) ?> ·
+                <span class="pill <?= e(status_class($subscription['status'])) ?>"><?= e(status_label($subscription['status'])) ?></span>
+            </p>
+        </div>
     </div>
     <div class="head-actions">
         <a class="btn" href="<?= e(url('subscriptions/index.php')) ?>">Back to list</a>

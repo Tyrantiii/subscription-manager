@@ -42,7 +42,9 @@ require __DIR__ . '/../templates/header.php';
         <div class="field grow">
             <label for="q">Search</label>
             <input type="text" id="q" name="q" value="<?= e($filters['q']) ?>"
-                   class="form-control" placeholder="Service name or description">
+                   class="form-control" placeholder="Service name or description"
+                   data-live-search autocomplete="off">
+            <div class="hint" data-live-note hidden></div>
         </div>
         <div class="field">
             <label for="status">Status</label>
@@ -90,7 +92,7 @@ require __DIR__ . '/../templates/header.php';
         </div>
     <?php else: ?>
         <div class="table-wrap">
-            <table class="data">
+            <table class="data" data-live-table>
                 <thead>
                     <tr>
                         <th>Service</th>
@@ -106,10 +108,15 @@ require __DIR__ . '/../templates/header.php';
                     <?php $state = renewal_state($sub['next_renewal_date']); ?>
                     <tr>
                         <td class="cell-strong">
-                            <a href="<?= e(url('subscriptions/view.php?id=' . (int) $sub['id'])) ?>">
-                                <?= e($sub['service_name']) ?>
-                            </a>
-                            <div class="cell-sub"><?= e($sub['category_name']) ?></div>
+                            <div class="svc">
+                                <?= brand_logo($sub['service_name']) ?>
+                                <div class="svc-text">
+                                    <a href="<?= e(url('subscriptions/view.php?id=' . (int) $sub['id'])) ?>">
+                                        <?= e($sub['service_name']) ?>
+                                    </a>
+                                    <div class="cell-sub"><?= e($sub['category_name']) ?></div>
+                                </div>
+                            </div>
                         </td>
                         <td class="num"><?= e(display_amount($sub['cost'], $sub['currency'])) ?></td>
                         <td class="nowrap"><?= e(cycle_label($sub['billing_cycle'], $sub['custom_interval_days'] !== null ? (int) $sub['custom_interval_days'] : null)) ?></td>

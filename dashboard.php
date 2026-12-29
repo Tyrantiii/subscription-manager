@@ -97,10 +97,15 @@ require __DIR__ . '/templates/header.php';
                                 <?php $state = renewal_state($sub['next_renewal_date']); ?>
                                 <tr>
                                     <td class="cell-strong">
-                                        <a href="<?= e(url('subscriptions/view.php?id=' . (int) $sub['id'])) ?>">
-                                            <?= e($sub['service_name']) ?>
-                                        </a>
-                                        <div class="cell-sub"><?= e($sub['category_name']) ?></div>
+                                        <div class="svc">
+                                            <?= brand_logo($sub['service_name']) ?>
+                                            <div class="svc-text">
+                                                <a href="<?= e(url('subscriptions/view.php?id=' . (int) $sub['id'])) ?>">
+                                                    <?= e($sub['service_name']) ?>
+                                                </a>
+                                                <div class="cell-sub"><?= e($sub['category_name']) ?></div>
+                                            </div>
+                                        </div>
                                     </td>
                                     <td class="nowrap"><?= e(format_date($sub['next_renewal_date'])) ?></td>
                                     <td class="num"><?= e(display_amount($sub['cost'], $sub['currency'])) ?></td>
@@ -141,10 +146,15 @@ require __DIR__ . '/templates/header.php';
                             <?php foreach ($recentSubscriptions as $sub): ?>
                                 <tr>
                                     <td class="cell-strong">
-                                        <a href="<?= e(url('subscriptions/view.php?id=' . (int) $sub['id'])) ?>">
-                                            <?= e($sub['service_name']) ?>
-                                        </a>
-                                        <div class="cell-sub"><?= e($sub['category_name']) ?></div>
+                                        <div class="svc">
+                                            <?= brand_logo($sub['service_name']) ?>
+                                            <div class="svc-text">
+                                                <a href="<?= e(url('subscriptions/view.php?id=' . (int) $sub['id'])) ?>">
+                                                    <?= e($sub['service_name']) ?>
+                                                </a>
+                                                <div class="cell-sub"><?= e($sub['category_name']) ?></div>
+                                            </div>
+                                        </div>
                                     </td>
                                     <td>
                                         <span class="pill <?= e(status_class($sub['status'])) ?>">
@@ -189,10 +199,15 @@ require __DIR__ . '/templates/header.php';
                             <?php foreach ($recentPayments as $payment): ?>
                                 <tr>
                                     <td class="cell-strong">
-                                        <a href="<?= e(url('subscriptions/view.php?id=' . (int) $payment['subscription_id'])) ?>">
-                                            <?= e($payment['service_name']) ?>
-                                        </a>
-                                        <div class="cell-sub"><?= e(payment_method_label($payment['payment_method'])) ?></div>
+                                        <div class="svc">
+                                            <?= brand_logo($payment['service_name']) ?>
+                                            <div class="svc-text">
+                                                <a href="<?= e(url('subscriptions/view.php?id=' . (int) $payment['subscription_id'])) ?>">
+                                                    <?= e($payment['service_name']) ?>
+                                                </a>
+                                                <div class="cell-sub"><?= e(payment_method_label($payment['payment_method'])) ?></div>
+                                            </div>
+                                        </div>
                                     </td>
                                     <td class="nowrap"><?= e(format_date($payment['payment_date'])) ?></td>
                                     <td class="num"><?= e(display_amount($payment['amount'], $payment['currency'])) ?></td>

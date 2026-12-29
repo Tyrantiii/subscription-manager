@@ -16,16 +16,41 @@ $val = static fn (string $key, string $fallback = ''): string =>
     (string) ($formValues[$key] ?? $fallback);
 $err = static fn (string $key): string => (string) ($formErrors[$key] ?? '');
 $invalid = static fn (string $key): string => $err($key) !== '' ? ' is-invalid' : '';
+$categoryIdBySlug = [];
+foreach ($categories as $category) {
+    $categoryIdBySlug[(string) $category['slug']] = (int) $category['id'];
+}
 ?>
 <form method="post" action="<?= e($formAction) ?>" novalidate>
     <?= csrf_field() ?>
+
+    <div class="panel">
+        <div class="panel-head">
+            <h3>Common services</h3>
+            <span class="panel-link hint">Pick one to fill the name and category</span>
+        </div>
+        <div class="panel-body">
+            <div class="brand-picker" data-brand-picker>
+                <?php foreach (brand_catalogue() as $brand): ?>
+                    <button type="button" class="brand-tile"
+                            data-brand-name="<?= e($brand['name']) ?>"
+                            data-brand-category="<?= (int) ($categoryIdBySlug[$brand['category']] ?? 0) ?>"
+                            aria-pressed="false"
+                            title="Use <?= e($brand['name']) ?>">
+                        <?= brand_logo($brand['name']) ?>
+                        <span class="brand-tile-name"><?= e($brand['name']) ?></span>
+                    </button>
+                <?php endforeach; ?>
+            </div>
+        </div>
+    </div>
 
     <div class="panel">
         <div class="panel-head"><h3>Service</h3></div>
         <div class="panel-body">
             <div class="form-grid">
                 <div class="field">
-                    <label for="service_name">Service name</label>
+                    <label for="service_name">Service name <span class="brand-preview" id="brandPreview" aria-hidden="true"></span></label>
                     <input type="text" id="service_name" name="service_name" maxlength="100"
                            value="<?= e($val('service_name')) ?>" class="form-control<?= $invalid('service_name') ?>" required>
                     <?php if ($err('service_name')): ?><div class="field-error"><?= e($err('service_name')) ?></div><?php endif; ?>

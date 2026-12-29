@@ -92,12 +92,17 @@ require __DIR__ . '/../templates/header.php';
                     <tr>
                         <td class="nowrap"><?= e(format_date($payment['payment_date'])) ?></td>
                         <td class="cell-strong">
-                            <a href="<?= e(url('subscriptions/view.php?id=' . (int) $payment['subscription_id'])) ?>">
-                                <?= e($payment['service_name']) ?>
-                            </a>
-                            <?php if (!empty($payment['notes'])): ?>
-                                <div class="cell-sub"><?= e($payment['notes']) ?></div>
-                            <?php endif; ?>
+                            <div class="svc">
+                                <?= brand_logo($payment['service_name']) ?>
+                                <div class="svc-text">
+                                    <a href="<?= e(url('subscriptions/view.php?id=' . (int) $payment['subscription_id'])) ?>">
+                                        <?= e($payment['service_name']) ?>
+                                    </a>
+                                    <?php if (!empty($payment['notes'])): ?>
+                                        <div class="cell-sub"><?= e($payment['notes']) ?></div>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
                         </td>
                         <td><?= e(payment_method_label($payment['payment_method'])) ?></td>
                         <td><?= $payment['transaction_ref'] ? e($payment['transaction_ref']) : '<span class="cell-sub">—</span>' ?></td>
