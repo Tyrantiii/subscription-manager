@@ -9,24 +9,19 @@ if (current_user() !== null) {
 }
 
 $formErrors = [];
-$email = '';
+$identifier = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf('login.php');
 
-    $email = strtolower(input_string('email'));
+    $identifier = input_string('email');
     $password = (string) ($_POST['password'] ?? '');
 
-    if ($email === '' || $password === '') {
-        $formErrors['form'] = 'Enter your email and password.';
+    if ($identifier === '' || $password === '') {
+        $formErrors['form'] = 'Enter your username or email and password.';
     } else {
-        $problem = attempt_login($email, $password);
+        $problem = attempt_login($identifier, $password);
         if ($problem === null) {
-            // With two-factor on, attempt_login leaves the user pending and
-            // the next page asks for the second factor.
-            if (current_user() === null) {
-                redirect('twofactor.php');
-            }
             flash('success', 'Signed in. Your dashboard is ready.');
             redirect('dashboard.php');
         }
@@ -56,9 +51,9 @@ require __DIR__ . '/templates/auth_header.php';
     <?= csrf_field() ?>
 
     <div class="field">
-        <label for="email">Email</label>
-        <input type="email" id="email" name="email" value="<?= e($email) ?>"
-               class="form-control" autocomplete="email" required autofocus>
+        <label for="email">Username or email</label>
+        <input type="text" id="email" name="email" value="<?= e($identifier) ?>"
+               class="form-control" autocomplete="username" required autofocus>
     </div>
 
     <div class="field">

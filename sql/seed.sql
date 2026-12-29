@@ -32,9 +32,10 @@ INSERT INTO categories (name, slug) VALUES
     ('Design & Creation', 'design'),
     ('VPN & Security',    'vpn');
 
-INSERT INTO users (full_name, email, password_hash, base_currency, reminder_lead_days)
+INSERT INTO users (full_name, username, email, password_hash, base_currency, reminder_lead_days)
 VALUES (
     'Demo User',
+    'demo',
     'demo@example.com',
     '$2y$10$JtntL7VSaIyy4VKIkyMsceN6BX2bibmFeLYicPTT17vDBomBjlfDm',
     'USD',

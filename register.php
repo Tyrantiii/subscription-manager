@@ -9,19 +9,23 @@ if (current_user() !== null) {
 }
 
 $formErrors = [];
-$values = ['full_name' => '', 'email' => ''];
+$values = ['full_name' => '', 'username' => '', 'email' => ''];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf('register.php');
 
     [$clean, $formErrors] = validate_registration($_POST);
-    $values = ['full_name' => $clean['full_name'], 'email' => $clean['email']];
+    $values = ['full_name' => $clean['full_name'], 'username' => $clean['username'], 'email' => $clean['email']];
 
     if (!$formErrors) {
-        [$userId, $problem] = register_user($clean['full_name'], $clean['email'], $clean['password']);
+        [$userId, $problem] = register_user($clean['full_name'], $clean['username'], $clean['email'], $clean['password']);
 
         if ($problem !== null) {
-            $formErrors['email'] = $problem;
+            if (str_contains(strtolower($problem), 'username')) {
+                $formErrors['username'] = $problem;
+            } else {
+                $formErrors['email'] = $problem;
+            }
         } else {
             sign_in_user($userId);
             flash('success', 'Your account is ready. Add your first subscription.');
@@ -47,6 +51,18 @@ require __DIR__ . '/templates/auth_header.php';
                autocomplete="name" required autofocus>
         <?php if (isset($formErrors['full_name'])): ?>
             <div class="field-error"><?= e($formErrors['full_name']) ?></div>
+        <?php endif; ?>
+    </div>
+
+    <div class="field">
+        <label for="username">Username</label>
+        <input type="text" id="username" name="username" maxlength="30"
+               value="<?= e($values['username']) ?>"
+               class="form-control<?= isset($formErrors['username']) ? ' is-invalid' : '' ?>"
+               autocomplete="username" required>
+        <div class="hint">3 to 30 characters. Must be unique.</div>
+        <?php if (isset($formErrors['username'])): ?>
+            <div class="field-error"><?= e($formErrors['username']) ?></div>
         <?php endif; ?>
     </div>
 

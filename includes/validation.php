@@ -21,6 +21,7 @@ function validate_registration(array $in): array
     $errors = [];
 
     $name = trim((string) ($in['full_name'] ?? ''));
+    $username = strtolower(trim((string) ($in['username'] ?? '')));
     $email = strtolower(trim((string) ($in['email'] ?? '')));
     $password = (string) ($in['password'] ?? '');
     $confirm = (string) ($in['password_confirm'] ?? '');
@@ -29,6 +30,12 @@ function validate_registration(array $in): array
         $errors['full_name'] = 'Enter your name.';
     } elseif (mb_strlen($name) > 100) {
         $errors['full_name'] = 'Name must be 100 characters or fewer.';
+    }
+
+    if ($username === '') {
+        $errors['username'] = 'Enter a username.';
+    } elseif (!preg_match('/^[a-z0-9][a-z0-9_.]{2,29}$/', $username)) {
+        $errors['username'] = 'Use 3 to 30 characters: letters, numbers, dot or underscore. Start with a letter or number.';
     }
 
     if ($email === '') {
@@ -52,6 +59,7 @@ function validate_registration(array $in): array
 
     return [[
         'full_name' => $name,
+        'username'  => $username,
         'email'     => $email,
         'password'  => $password,
     ], $errors];

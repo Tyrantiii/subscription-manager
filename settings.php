@@ -93,14 +93,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         /* ------------------------------------------------------ password */
         case 'password':
-            $current = (string) ($_POST['password_current'] ?? '');
+            $emailInput = strtolower(trim(input_string('email')));
             $new = (string) ($_POST['password_new'] ?? '');
             $confirm = (string) ($_POST['password_confirm'] ?? '');
 
-            if ($current === '') {
-                $errors['password_current'] = 'Enter your current password.';
-            } elseif (!password_verify($current, $currentHash)) {
-                $errors['password_current'] = 'That is not your current password.';
+            if ($emailInput === '') {
+                $errors['email'] = 'Enter your email address.';
+            } elseif ($emailInput !== strtolower((string) $account['email'])) {
+                $errors['email'] = 'That is not your email address.';
             } else {
                 $problem = password_problem($new, $currentHash);
                 if ($problem !== '') {
@@ -182,95 +182,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             verification_cancel($userId, 'email_change');
             flash('info', 'The pending email change was cancelled.');
             redirect('settings.php?tab=account');
-
-        /* -------------------------------------------------- backup email */
-        case 'backup_request':
-            $backup = strtolower(trim(input_string('backup_email')));
-            $backupConfirm = strtolower(trim(input_string('backup_email_confirm')));
-
-            if ($backup === '') {
-                $errors['backup_email'] = 'Enter a backup email address.';
-            } elseif (!filter_var($backup, FILTER_VALIDATE_EMAIL) || mb_strlen($backup) > 190) {
-                $errors['backup_email'] = 'Enter a valid email address.';
-            } elseif ($backup === strtolower((string) $account['email'])) {
-                $errors['backup_email'] = 'Use a different address from your primary email.';
-            } elseif ($backup === strtolower((string) ($account['backup_email'] ?? '')) && !empty($account['backup_email_verified_at'])) {
-                $errors['backup_email'] = 'That backup email is already verified.';
-            } elseif ($backup !== $backupConfirm) {
-                $errors['backup_email_confirm'] = 'The two email addresses do not match.';
-            }
-
-            if (!$errors) {
-                $code = verification_create($userId, 'backup_email', $backup);
-                $mail = send_system_email(
-                    $backup,
-                    APP_NAME . ' backup email code',
-                    'Use this code to confirm this address as your backup email: ' . $code . ". It expires in 15 minutes."
-                );
-                security_event($userId, 'backup_email_requested', $backup);
-                flash($mail['sent'] ? 'success' : 'error', $mail['sent']
-                    ? 'A 6-digit code was sent to ' . $backup . '. ' . mail_delivery_hint()
-                    : 'The code could not be sent. Try again.');
-                redirect('settings.php?tab=security');
-            }
-            break;
-
-        case 'backup_verify':
-            [$ok, $detail] = verification_check($userId, 'backup_email', input_string('code'));
-            if (!$ok) {
-                $errors['code'] = $detail;
-            } else {
-                db()->prepare('UPDATE users SET backup_email = ?, backup_email_verified_at = NOW() WHERE id = ?')
-                    ->execute([$detail, $userId]);
-                security_event($userId, 'backup_email_verified', $detail);
-                flash('success', 'Backup email verified: ' . $detail . '.');
-                redirect('settings.php?tab=security');
-            }
-            break;
-
-        case 'backup_cancel':
-            verification_cancel($userId, 'backup_email');
-            flash('info', 'The pending backup email change was cancelled.');
-            redirect('settings.php?tab=security');
-
-        case 'backup_remove':
-            db()->prepare('UPDATE users SET backup_email = NULL, backup_email_verified_at = NULL WHERE id = ?')
-                ->execute([$userId]);
-            verification_cancel($userId, 'backup_email');
-            security_event($userId, 'backup_email_removed', '');
-            flash('success', 'Backup email removed.');
-            redirect('settings.php?tab=security');
-
-        /* --------------------------------------------------------- phone */
-        case 'phone_save':
-            $dial = trim(input_string('phone_code'));
-            $number = preg_replace('/[^0-9]/', '', input_string('phone_number'));
-            $dial = preg_replace('/[^0-9]/', '', $dial);
-
-            if ($dial === '' || strlen($dial) > 4) {
-                $errors['phone_code'] = 'Choose a country code.';
-            }
-            if ($number === '') {
-                $errors['phone_number'] = 'Enter your phone number.';
-            } elseif (strlen($number) < 6 || strlen($number) > 14) {
-                $errors['phone_number'] = 'Use 6 to 14 digits, without the country code.';
-            }
-
-            if (!$errors) {
-                $full = '+' . $dial . $number;
-                db()->prepare('UPDATE users SET phone = ?, phone_verified_at = NULL WHERE id = ?')
-                    ->execute([$full, $userId]);
-                security_event($userId, 'phone_updated', $full);
-                flash('info', 'Phone number saved as ' . $full . '. It is not verified: no SMS provider is configured on this server, so this app does not send SMS codes.');
-                redirect('settings.php?tab=security');
-            }
-            break;
-
-        case 'phone_remove':
-            db()->prepare('UPDATE users SET phone = NULL, phone_verified_at = NULL WHERE id = ?')->execute([$userId]);
-            security_event($userId, 'phone_removed', '');
-            flash('success', 'Phone number removed.');
-            redirect('settings.php?tab=security');
 
         /* ---------------------------------------------------- appearance */
         case 'appearance':
@@ -360,91 +271,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             break;
 
-        /* --------------------------------------------------------- 2FA */
-        case '2fa_start':
-            $method = input_string('twofa_method');
-            if (!in_array($method, ['totp', 'email'], true)) {
-                $errors['twofa_method'] = 'Choose one of the supported methods.';
-                break;
-            }
-
-            if ($method === 'totp') {
-                $secret = totp_generate_secret();
-                $_SESSION['2fa_setup'] = ['method' => 'totp', 'secret' => $secret];
-                flash('info', 'Scan the key with your authenticator app, then enter the 6-digit code to finish.');
-            } else {
-                $code = verification_create($userId, '2fa_setup', (string) $account['email']);
-                $mail = send_system_email(
-                    (string) $account['email'],
-                    APP_NAME . ' two-factor code',
-                    'Use this code to turn on email verification: ' . $code . ". It expires in 15 minutes."
-                );
-                $_SESSION['2fa_setup'] = ['method' => 'email'];
-                flash('info', $mail['sent']
-                    ? 'A 6-digit code was sent to ' . $account['email'] . '. ' . mail_delivery_hint()
-                    : 'The code could not be sent. Try again.');
-            }
-            redirect('settings.php?tab=security');
-
-        case '2fa_confirm':
-            $setup = $_SESSION['2fa_setup'] ?? null;
-            if (!is_array($setup) || empty($setup['method'])) {
-                $errors['code'] = 'Start the two-factor setup again.';
-                break;
-            }
-
-            if ($setup['method'] === 'totp') {
-                $ok = totp_verify((string) ($setup['secret'] ?? ''), input_string('code'));
-                $detail = $ok ? '' : 'That code is not correct. Check the clock on your phone and try the next code.';
-            } else {
-                [$ok, $detail] = verification_check($userId, '2fa_setup', input_string('code'));
-            }
-
-            if (!$ok) {
-                $errors['code'] = $detail;
-                $tab = 'security';
-                break;
-            }
-
-            db()->prepare('UPDATE users SET twofa_enabled = 1, twofa_method = ?, twofa_secret = ? WHERE id = ?')
-                ->execute([$setup['method'], $setup['method'] === 'totp' ? $setup['secret'] : null, $userId]);
-            $codes = recovery_codes_generate($userId);
-            $_SESSION['show_recovery'] = $codes;
-            unset($_SESSION['2fa_setup']);
-            security_event($userId, $setup['method'] === 'totp' ? '2fa_totp_enabled' : '2fa_email_enabled', '');
-            flash('success', 'Two-factor verification is on. Save the recovery codes below.');
-            redirect('settings.php?tab=security');
-
-        case '2fa_cancel':
-            unset($_SESSION['2fa_setup']);
-            verification_cancel($userId, '2fa_setup');
-            flash('info', 'Two-factor setup cancelled. Nothing changed.');
-            redirect('settings.php?tab=security');
-
-        case '2fa_disable':
-            if (!password_verify((string) ($_POST['password'] ?? ''), $currentHash)) {
-                $errors['password'] = 'Enter your current password to turn off two-factor verification.';
-            } else {
-                db()->prepare('UPDATE users SET twofa_enabled = 0, twofa_method = NULL, twofa_secret = NULL WHERE id = ?')
-                    ->execute([$userId]);
-                db()->prepare('DELETE FROM recovery_codes WHERE user_id = ?')->execute([$userId]);
-                unset($_SESSION['2fa_setup']);
-                security_event($userId, '2fa_disabled', '');
-                flash('success', 'Two-factor verification is off.');
-                redirect('settings.php?tab=security');
-            }
-            break;
-
-        case 'recovery_regenerate':
-            if (!password_verify((string) ($_POST['password'] ?? ''), $currentHash)) {
-                $errors['password'] = 'Enter your current password to regenerate recovery codes.';
-            } else {
-                $_SESSION['show_recovery'] = recovery_codes_generate($userId);
-                security_event($userId, 'recovery_codes_regenerated', '');
-                flash('success', 'New recovery codes were generated. The old ones no longer work.');
-                redirect('settings.php?tab=security');
-            }
-            break;
 
         /* ----------------------------------------------------- sessions */
         case 'session_revoke':
@@ -473,30 +299,9 @@ $account = $loadAccount($userId);
 $prefs = user_preferences($userId, true);
 $favorites = user_favorite_themes($userId);
 $pendingEmail = verification_pending($userId, 'email_change');
-$pendingBackup = verification_pending($userId, 'backup_email');
-$twofaSetup = $_SESSION['2fa_setup'] ?? null;
-$showRecovery = $_SESSION['show_recovery'] ?? null;
-unset($_SESSION['show_recovery']);
 $activeSessions = user_sessions_active($userId);
 $securityEvents = security_events_recent($userId, 12);
 $eventLabels = security_event_labels();
-$recoveryLeft = recovery_codes_remaining($userId);
-
-$phoneCode = '';
-$phoneNumber = '';
-$dialCodes = ['255', '254', '256', '250', '257', '260', '263', '265', '234', '233', '27', '44', '1', '61', '49', '33', '91', '971'];
-if (!empty($account['phone'])) {
-    foreach ($dialCodes as $dial) {
-        if (str_starts_with((string) $account['phone'], '+' . $dial)) {
-            $phoneCode = $dial;
-            $phoneNumber = substr((string) $account['phone'], strlen($dial) + 1);
-            break;
-        }
-    }
-    if ($phoneCode === '') {
-        $phoneNumber = (string) $account['phone'];
-    }
-}
 
 $pageTitle = 'Settings';
 $activeNav = 'settings';
@@ -699,13 +504,12 @@ require __DIR__ . '/templates/header.php';
                     <input type="hidden" name="tab" value="account">
                     <div class="form-grid">
                         <div class="field full">
-                            <label for="password_current">Current password</label>
-                            <div class="password-wrap">
-                                <input type="password" id="password_current" name="password_current" autocomplete="current-password"
-                                       class="form-control<?= isset($errors['password_current']) ? ' is-invalid' : '' ?>" required>
-                                <button type="button" class="password-toggle" data-toggle-password="password_current">Show</button>
-                            </div>
-                            <?php if (isset($errors['password_current'])): ?><div class="field-error"><?= e($errors['password_current']) ?></div><?php endif; ?>
+                            <label for="password_email">Your email address</label>
+                            <input type="email" id="password_email" name="email" autocomplete="email"
+                                   value="<?= e($account['email']) ?>"
+                                   class="form-control<?= isset($errors['email']) ? ' is-invalid' : '' ?>" required>
+                            <div class="hint">Write the email on this account to confirm the change.</div>
+                            <?php if (isset($errors['email'])): ?><div class="field-error"><?= e($errors['email']) ?></div><?php endif; ?>
                         </div>
                         <div class="field">
                             <label for="password_new">New password</label>
@@ -927,36 +731,9 @@ require __DIR__ . '/templates/header.php';
 
     <?php else: ?>
 
-        <?php if ($showRecovery): ?>
-            <div class="panel panel-highlight">
-                <div class="panel-head"><h3>Recovery codes — save them now</h3></div>
-                <div class="panel-body">
-                    <p class="setting-note">These codes are shown once. Each code works once at sign-in, if you lose your second factor.</p>
-                    <ol class="recovery-list">
-                        <?php foreach ($showRecovery as $code): ?><li><code><?= e($code) ?></code></li><?php endforeach; ?>
-                    </ol>
-                    <div class="form-actions">
-                        <button type="button" class="btn" data-copy-recovery="<?= e(implode("\n", $showRecovery)) ?>">Copy codes</button>
-                        <button type="button" class="btn" data-download-recovery data-recovery-text="<?= e(implode("\n", $showRecovery)) ?>">Download .txt</button>
-                    </div>
-                </div>
-            </div>
-        <?php endif; ?>
-
         <div class="panel">
             <div class="panel-head"><h3>Sign-in protection</h3></div>
             <div class="panel-body">
-                <div class="kv-row">
-                    <span class="kv-label">Two-factor verification</span>
-                    <span class="kv-value">
-                        <?php if ((int) $account['twofa_enabled'] === 1): ?>
-                            <span class="pill ok">On</span>
-                            <?= e($account['twofa_method'] === 'email' ? 'Email verification code' : 'Authenticator app (TOTP)') ?>
-                        <?php else: ?>
-                            <span class="pill muted">Off</span>
-                        <?php endif; ?>
-                    </span>
-                </div>
                 <div class="kv-row">
                     <span class="kv-label">Last password change</span>
                     <span class="kv-value"><?= e($account['last_password_changed_at'] ? format_date(substr((string) $account['last_password_changed_at'], 0, 10)) : 'Not recorded') ?></span>
@@ -965,217 +742,11 @@ require __DIR__ . '/templates/header.php';
                     <span class="kv-label">Last successful sign-in</span>
                     <span class="kv-value"><?= e($account['last_login_at'] ? date('j M Y H:i', strtotime((string) $account['last_login_at'])) : 'Not recorded') ?></span>
                 </div>
-
-                <?php if ($twofaSetup): ?>
-                    <div class="notice-box">
-                        <strong>Finish the setup.</strong>
-                        <?php if ($twofaSetup['method'] === 'totp'): ?>
-                            <p class="setting-note">Add this key to your authenticator app, then enter the 6-digit code it shows.</p>
-                            <p class="totp-key"><code><?= e(implode(' ', str_split((string) $twofaSetup['secret'], 4))) ?></code></p>
-                            <p><a href="<?= e(totp_uri((string) $twofaSetup['secret'], (string) $account['email'])) ?>">Open in an authenticator app</a></p>
-                        <?php else: ?>
-                            <p class="setting-note">Enter the 6-digit code sent to <?= e($account['email']) ?>. <?= e(mail_delivery_hint()) ?></p>
-                        <?php endif; ?>
-                        <form method="post" action="<?= e(url('settings.php')) ?>" data-once class="code-form">
-                            <?= csrf_field() ?>
-                            <input type="hidden" name="action" value="2fa_confirm">
-                            <input type="hidden" name="tab" value="security">
-                            <div class="field">
-                                <label for="code_2fa">6-digit code</label>
-                                <input type="text" id="code_2fa" name="code" inputmode="numeric" maxlength="6"
-                                       class="form-control<?= isset($errors['code']) ? ' is-invalid' : '' ?>" required>
-                                <?php if (isset($errors['code'])): ?><div class="field-error"><?= e($errors['code']) ?></div><?php endif; ?>
-                            </div>
-                            <button type="submit" class="btn btn-primary">Turn on two-factor</button>
-                        </form>
-                        <form method="post" action="<?= e(url('settings.php')) ?>" class="inline">
-                            <?= csrf_field() ?>
-                            <input type="hidden" name="action" value="2fa_cancel">
-                            <input type="hidden" name="tab" value="security">
-                            <button type="submit" class="btn btn-sm">Cancel setup</button>
-                        </form>
-                    </div>
-                <?php elseif ((int) $account['twofa_enabled'] !== 1): ?>
-                    <form method="post" action="<?= e(url('settings.php')) ?>" class="twofa-start">
-                        <?= csrf_field() ?>
-                        <input type="hidden" name="action" value="2fa_start">
-                        <input type="hidden" name="tab" value="security">
-                        <div class="form-grid">
-                            <div class="field">
-                                <label for="twofa_method">Method</label>
-                                <select id="twofa_method" name="twofa_method" class="form-select">
-                                    <option value="totp">Authenticator app (TOTP)</option>
-                                    <option value="email">Email verification code</option>
-                                </select>
-                                <?php if (isset($errors['twofa_method'])): ?><div class="field-error"><?= e($errors['twofa_method']) ?></div><?php endif; ?>
-                            </div>
-                            <div class="field field-action">
-                                <button type="submit" class="btn btn-primary">Set up two-factor</button>
-                            </div>
-                        </div>
-                    </form>
-                <?php else: ?>
-                    <div class="notice-box">
-                        <p class="setting-note">Recovery codes left: <strong><?= (int) $recoveryLeft ?></strong>. Regenerate them after you use several.</p>
-                        <form method="post" action="<?= e(url('settings.php')) ?>" data-once class="inline-block">
-                            <?= csrf_field() ?>
-                            <input type="hidden" name="action" value="recovery_regenerate">
-                            <input type="hidden" name="tab" value="security">
-                            <label class="sr-only" for="recovery_password">Current password</label>
-                            <input type="password" id="recovery_password" name="password" class="form-control" placeholder="Current password" autocomplete="current-password" required>
-                            <button type="submit" class="btn btn-sm">Regenerate recovery codes</button>
-                        </form>
-                    </div>
-                    <form method="post" action="<?= e(url('settings.php')) ?>" data-once class="inline-block twofa-off"
-                          data-confirm="Turn off two-factor verification? Sign-in will ask only for your password.">
-                        <?= csrf_field() ?>
-                        <input type="hidden" name="action" value="2fa_disable">
-                        <input type="hidden" name="tab" value="security">
-                        <label class="sr-only" for="twofa_off_password">Current password</label>
-                        <input type="password" id="twofa_off_password" name="password" class="form-control" placeholder="Current password" autocomplete="current-password" required>
-                        <button type="submit" class="btn btn-danger">Turn off two-factor</button>
-                    </form>
-                <?php endif; ?>
-                <?php if (isset($errors['password'])): ?><div class="field-error"><?= e($errors['password']) ?></div><?php endif; ?>
-                <p class="setting-note">SMS verification is not offered: no SMS provider is configured on this server, so the app cannot deliver or verify SMS codes.</p>
+                <p class="setting-note">Two-factor verification, backup email and phone recovery are not used.</p>
             </div>
         </div>
 
-        <div class="panel">
-            <div class="panel-head"><h3>Backup email</h3></div>
-            <div class="panel-body">
-                <div class="kv-row">
-                    <span class="kv-label">Primary email</span>
-                    <span class="kv-value"><?= e($account['email']) ?></span>
-                </div>
-                <div class="kv-row">
-                    <span class="kv-label">Backup email</span>
-                    <span class="kv-value">
-                        <?php if (!empty($account['backup_email'])): ?>
-                            <?= e($account['backup_email']) ?>
-                            <?php if (!empty($account['backup_email_verified_at'])): ?>
-                                <span class="pill ok">Verified <?= e(format_date(substr((string) $account['backup_email_verified_at'], 0, 10))) ?></span>
-                            <?php else: ?>
-                                <span class="pill warn">Not verified</span>
-                            <?php endif; ?>
-                        <?php else: ?>
-                            <span class="muted">Not set</span>
-                        <?php endif; ?>
-                    </span>
-                    <?php if (!empty($account['backup_email'])): ?>
-                        <form method="post" action="<?= e(url('settings.php')) ?>" class="inline"
-                              data-confirm="Remove the backup email?">
-                            <?= csrf_field() ?>
-                            <input type="hidden" name="action" value="backup_remove">
-                            <input type="hidden" name="tab" value="security">
-                            <button type="submit" class="btn btn-sm btn-danger">Remove</button>
-                        </form>
-                    <?php endif; ?>
-                </div>
-
-                <?php if ($pendingBackup): ?>
-                    <div class="notice-box">
-                        Enter the code sent to <strong><?= e($pendingBackup['target']) ?></strong> to verify it.
-                        <form method="post" action="<?= e(url('settings.php')) ?>" data-once class="code-form">
-                            <?= csrf_field() ?>
-                            <input type="hidden" name="action" value="backup_verify">
-                            <input type="hidden" name="tab" value="security">
-                            <div class="field">
-                                <label for="code_backup">Verification code</label>
-                                <input type="text" id="code_backup" name="code" inputmode="numeric" maxlength="6"
-                                       class="form-control<?= isset($errors['code']) ? ' is-invalid' : '' ?>" required>
-                                <?php if (isset($errors['code'])): ?><div class="field-error"><?= e($errors['code']) ?></div><?php endif; ?>
-                            </div>
-                            <button type="submit" class="btn btn-primary">Verify backup email</button>
-                        </form>
-                        <form method="post" action="<?= e(url('settings.php')) ?>" class="inline">
-                            <?= csrf_field() ?>
-                            <input type="hidden" name="action" value="backup_cancel">
-                            <input type="hidden" name="tab" value="security">
-                            <button type="submit" class="btn btn-sm">Cancel</button>
-                        </form>
-                    </div>
-                <?php else: ?>
-                    <form method="post" action="<?= e(url('settings.php')) ?>" data-once novalidate>
-                        <?= csrf_field() ?>
-                        <input type="hidden" name="action" value="backup_request">
-                        <input type="hidden" name="tab" value="security">
-                        <div class="form-grid">
-                            <div class="field">
-                                <label for="backup_email">Backup email address</label>
-                                <input type="email" id="backup_email" name="backup_email"
-                                       class="form-control<?= isset($errors['backup_email']) ? ' is-invalid' : '' ?>"
-                                       value="<?= e($account['backup_email'] ?? '') ?>">
-                                <?php if (isset($errors['backup_email'])): ?><div class="field-error"><?= e($errors['backup_email']) ?></div><?php endif; ?>
-                            </div>
-                            <div class="field">
-                                <label for="backup_email_confirm">Confirm backup email</label>
-                                <input type="email" id="backup_email_confirm" name="backup_email_confirm"
-                                       class="form-control<?= isset($errors['backup_email_confirm']) ? ' is-invalid' : '' ?>">
-                                <?php if (isset($errors['backup_email_confirm'])): ?><div class="field-error"><?= e($errors['backup_email_confirm']) ?></div><?php endif; ?>
-                            </div>
-                        </div>
-                        <div class="form-actions">
-                            <button type="submit" class="btn btn-primary">Send verification code</button>
-                        </div>
-                    </form>
-                <?php endif; ?>
-            </div>
-        </div>
-
-        <div class="panel">
-            <div class="panel-head"><h3>Phone number</h3></div>
-            <div class="panel-body">
-                <div class="kv-row">
-                    <span class="kv-label">Saved number</span>
-                    <span class="kv-value">
-                        <?php if (!empty($account['phone'])): ?>
-                            <?= e($account['phone']) ?>
-                            <span class="pill <?= !empty($account['phone_verified_at']) ? 'ok' : 'warn' ?>">
-                                <?= !empty($account['phone_verified_at']) ? 'Verified' : 'Not verified' ?>
-                            </span>
-                        <?php else: ?>
-                            <span class="muted">Not set</span>
-                        <?php endif; ?>
-                    </span>
-                    <?php if (!empty($account['phone'])): ?>
-                        <form method="post" action="<?= e(url('settings.php')) ?>" class="inline" data-confirm="Remove this phone number?">
-                            <?= csrf_field() ?>
-                            <input type="hidden" name="action" value="phone_remove">
-                            <input type="hidden" name="tab" value="security">
-                            <button type="submit" class="btn btn-sm btn-danger">Remove</button>
-                        </form>
-                    <?php endif; ?>
-                </div>
-                <form method="post" action="<?= e(url('settings.php')) ?>" data-once novalidate>
-                    <?= csrf_field() ?>
-                    <input type="hidden" name="action" value="phone_save">
-                    <input type="hidden" name="tab" value="security">
-                    <div class="form-grid">
-                        <div class="field">
-                            <label for="phone_code">Country code</label>
-                            <select id="phone_code" name="phone_code" class="form-select">
-                                <?php foreach ($dialCodes as $dial): ?>
-                                    <option value="<?= e($dial) ?>" <?= $phoneCode === $dial ? 'selected' : '' ?>>+<?= e($dial) ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-                        <div class="field">
-                            <label for="phone_number">New phone number</label>
-                            <input type="tel" id="phone_number" name="phone_number" class="form-control<?= isset($errors['phone_number']) ? ' is-invalid' : '' ?>"
-                                   value="<?= e($phoneNumber) ?>" placeholder="712 345 678">
-                            <div class="hint">Digits only, without the country code.</div>
-                            <?php if (isset($errors['phone_number'])): ?><div class="field-error"><?= e($errors['phone_number']) ?></div><?php endif; ?>
-                        </div>
-                    </div>
-                    <?php if (isset($errors['phone_code'])): ?><div class="field-error"><?= e($errors['phone_code']) ?></div><?php endif; ?>
-                    <p class="setting-note">This server has no SMS provider, so a saved number stays unverified. It is stored for your records only.</p>
-                    <div class="form-actions">
-                        <button type="submit" class="btn btn-primary">Save phone number</button>
-                    </div>
-                </form>
-            </div>
-        </div>
+        <!-- removed recovery panels -->
 
         <div class="panel">
             <div class="panel-head">
@@ -1248,17 +819,6 @@ require __DIR__ . '/templates/header.php';
                         </table>
                     </div>
                 <?php endif; ?>
-            </div>
-        </div>
-
-        <div class="panel">
-            <div class="panel-head"><h3>Account recovery</h3></div>
-            <div class="panel-body">
-                <p class="setting-note">
-                    To recover this account you need your email address and one of these:
-                    a saved recovery code (when two-factor is on), or the backup email.
-                    Password reset by email is not built yet; ask the administrator.
-                </p>
             </div>
         </div>
 

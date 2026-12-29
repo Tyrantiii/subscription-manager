@@ -114,39 +114,23 @@ function register_failed_login(): void
  * The same message is used for a wrong email and a wrong password, so the
  * form cannot be used to discover which emails exist.
  */
-function attempt_login(string $email, string $password): ?string
+function attempt_login(string $identifier, string $password): ?string
 {
     if (login_attempts() >= LOGIN_MAX_TRIES) {
         return 'Too many failed attempts. Wait ' . LOGIN_WINDOW_MINUTES . ' minutes and try again.';
     }
 
-    $stmt = db()->prepare('SELECT id, password_hash, twofa_enabled FROM users WHERE email = ? LIMIT 1');
-    $stmt->execute([strtolower(trim($email))]);
+    $identifier = trim($identifier);
+    $stmt = db()->prepare('SELECT id, password_hash FROM users WHERE email = ? OR username = ? LIMIT 1');
+    $stmt->execute([strtolower($identifier), strtolower($identifier)]);
     $row = $stmt->fetch();
 
     if (!$row || !password_verify($password, $row['password_hash'])) {
         register_failed_login();
-        return 'Email or password is not correct.';
+        return 'Email or username and password is not correct.';
     }
 
     unset($_SESSION['login_attempts']);
-
-    // With two-factor on, the password is only the first step. No signed-in
-    // user id is set until the second factor is accepted.
-    if ((int) $row['twofa_enabled'] === 1) {
-        session_regenerate_id(true);
-        unset($_SESSION['user_id']);
-        current_user_forget();
-        $_SESSION['2fa_pending'] = [
-            'user_id' => (int) $row['id'],
-            'started' => time(),
-            'tries'   => 0,
-            'email_sent' => false,
-        ];
-        csrf_rotate();
-        return null;
-    }
-
     complete_login((int) $row['id']);
     return null;
 }
@@ -168,9 +152,10 @@ function complete_login(int $userId, string $method = 'password'): void
 }
 
 /** Create an account. Returns [userId, error]. */
-function register_user(string $fullName, string $email, string $password): array
+function register_user(string $fullName, string $username, string $email, string $password): array
 {
     $email = strtolower($email);
+    $username = strtolower(trim($username));
 
     $check = db()->prepare('SELECT id FROM users WHERE email = ? LIMIT 1');
     $check->execute([$email]);
@@ -178,13 +163,22 @@ function register_user(string $fullName, string $email, string $password): array
         return [0, 'That email is already registered.'];
     }
 
-    $sql = 'INSERT INTO users (full_name, email, password_hash, base_currency, reminder_lead_days)
-            VALUES (?, ?, ?, ?, ?)';
+    if ($username !== '') {
+        $check = db()->prepare('SELECT id FROM users WHERE username = ? LIMIT 1');
+        $check->execute([$username]);
+        if ($check->fetch()) {
+            return [0, 'That username is already taken.'];
+        }
+    }
+
+    $sql = 'INSERT INTO users (full_name, username, email, password_hash, base_currency, reminder_lead_days)
+            VALUES (?, ?, ?, ?, ?, ?)';
 
     try {
         $stmt = db()->prepare($sql);
         $stmt->execute([
             $fullName,
+            $username !== '' ? $username : null,
             $email,
             password_hash($password, PASSWORD_DEFAULT),
             'USD',
@@ -193,7 +187,7 @@ function register_user(string $fullName, string $email, string $password): array
     } catch (PDOException $e) {
         // 23000 is the duplicate-key error, raised if two requests race.
         if ($e->getCode() === '23000') {
-            return [0, 'That email is already registered.'];
+            return [0, 'That email or username is already registered.'];
         }
         throw $e;
     }
