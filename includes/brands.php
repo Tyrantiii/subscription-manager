@@ -21,6 +21,49 @@ function brand_catalogue(): array
     }
 
     $list = [
+        // Social
+        ['slug' => 'whatsapp',      'name' => 'WhatsApp',       'colour' => '#25D366', 'category' => 'social',    'mono' => false, 'aliases' => ['whatsapp']],
+        ['slug' => 'instagram',     'name' => 'Instagram',      'colour' => '#E4405F', 'category' => 'social',    'mono' => false, 'aliases' => ['instagram']],
+        ['slug' => 'x',             'name' => 'X (Twitter)',    'colour' => '#111111', 'category' => 'social',    'mono' => true,  'aliases' => ['x', 'twitter']],
+
+        // Gaming
+        ['slug' => 'roblox',        'name' => 'Roblox',         'colour' => '#111111', 'category' => 'gaming',    'mono' => true,  'aliases' => ['roblox']],
+        ['slug' => 'discord',       'name' => 'Discord Nitro',  'colour' => '#5865F2', 'category' => 'gaming',    'mono' => false, 'aliases' => ['discord', 'discordnitro']],
+        ['slug' => 'xbox',          'name' => 'Xbox Game Pass', 'colour' => '#107C10', 'category' => 'gaming',    'mono' => false, 'aliases' => ['xbox', 'xboxgamepass', 'gamepass']],
+        ['slug' => 'ea',            'name' => 'EA Play',        'colour' => '#111111', 'category' => 'gaming',    'mono' => true,  'aliases' => ['ea', 'eaplay', 'electronicarts']],
+        ['slug' => 'ubisoft',       'name' => 'Ubisoft+',       'colour' => '#111111', 'category' => 'gaming',    'mono' => true,  'aliases' => ['ubisoft']],
+        ['slug' => 'nintendoswitch', 'name' => 'Nintendo Switch', 'colour' => '#E60012', 'category' => 'gaming',  'mono' => false, 'aliases' => ['nintendo', 'nintendoswitch']],
+
+        // AI and innovation
+        ['slug' => 'claude',        'name' => 'Claude',         'colour' => '#D97757', 'category' => 'ai',        'mono' => false, 'aliases' => ['claude']],
+        ['slug' => 'gemini',        'name' => 'Google Gemini',  'colour' => '#8E75B2', 'category' => 'ai',        'mono' => false, 'aliases' => ['gemini', 'googlegemini']],
+
+        // Design and creation
+        ['slug' => 'canva',         'name' => 'Canva',          'colour' => '#00C4CC', 'category' => 'design',    'mono' => false, 'aliases' => ['canva']],
+        ['slug' => 'freepik',       'name' => 'Freepik',        'colour' => '#1273EB', 'category' => 'design',    'mono' => false, 'aliases' => ['freepik']],
+        ['slug' => 'shutterstock',  'name' => 'Shutterstock',   'colour' => '#EE2D24', 'category' => 'design',    'mono' => false, 'aliases' => ['shutterstock']],
+        ['slug' => 'copilot',       'name' => 'GitHub Copilot', 'colour' => '#101828', 'category' => 'design',    'mono' => true,  'aliases' => ['copilot', 'githubcopilot']],
+        ['slug' => 'autodesk',      'name' => 'Autodesk',       'colour' => '#0696D7', 'category' => 'design',    'mono' => false, 'aliases' => ['autodesk']],
+        ['slug' => 'webflow',       'name' => 'Webflow',        'colour' => '#146EF5', 'category' => 'design',    'mono' => false, 'aliases' => ['webflow']],
+
+        // Streaming
+        ['slug' => 'hulu',          'name' => 'Hulu',           'colour' => '#1CE783', 'category' => 'streaming', 'mono' => true,  'aliases' => ['hulu']],
+        ['slug' => 'showmax',       'name' => 'Showmax',        'colour' => '#E50914', 'category' => 'streaming', 'mono' => true,  'aliases' => ['showmax']],
+        ['slug' => 'disneyplus',    'name' => 'Disney+',        'colour' => '#113CCF', 'category' => 'streaming', 'mono' => true,  'aliases' => ['disney', 'disneyplus']],
+
+        // Storage
+        ['slug' => 'googleworkspace', 'name' => 'Google Workspace', 'colour' => '#4285F4', 'category' => 'storage', 'mono' => false, 'aliases' => ['googleworkspace', 'workspace']],
+        ['slug' => 'mega',          'name' => 'Mega',           'colour' => '#D9272E', 'category' => 'storage',   'mono' => false, 'aliases' => ['mega']],
+
+        // Education
+        ['slug' => 'linkedin',      'name' => 'LinkedIn',       'colour' => '#0A66C2', 'category' => 'education', 'mono' => false, 'aliases' => ['linkedin']],
+
+        // VPN and security
+        ['slug' => 'nordvpn',       'name' => 'NordVPN',        'colour' => '#4687FF', 'category' => 'vpn',       'mono' => false, 'aliases' => ['nordvpn']],
+        ['slug' => 'expressvpn',    'name' => 'ExpressVPN',     'colour' => '#DA3940', 'category' => 'vpn',       'mono' => false, 'aliases' => ['expressvpn']],
+        ['slug' => 'protonvpn',     'name' => 'Proton VPN',     'colour' => '#6D4AFF', 'category' => 'vpn',       'mono' => false, 'aliases' => ['protonvpn']],
+        ['slug' => 'turbovpn',      'name' => 'Turbo VPN',      'colour' => '#1E88E5', 'category' => 'vpn',       'mono' => true,  'aliases' => ['turbovpn']],
+
         ['slug' => 'netflix',       'name' => 'Netflix',        'colour' => '#E50914', 'category' => 'streaming', 'mono' => false, 'aliases' => ['netflix']],
         ['slug' => 'spotify',       'name' => 'Spotify',        'colour' => '#1DB954', 'category' => 'music',     'mono' => false, 'aliases' => ['spotify']],
         ['slug' => 'youtube',       'name' => 'YouTube',        'colour' => '#FF0000', 'category' => 'streaming', 'mono' => false, 'aliases' => ['youtube']],
@@ -30,10 +73,10 @@ function brand_catalogue(): array
         ['slug' => 'paramountplus', 'name' => 'Paramount+',     'colour' => '#0064FF', 'category' => 'streaming', 'mono' => false, 'aliases' => ['paramountplus', 'paramount']],
         ['slug' => 'crunchyroll',   'name' => 'Crunchyroll',    'colour' => '#F47521', 'category' => 'streaming', 'mono' => false, 'aliases' => ['crunchyroll']],
         ['slug' => 'twitch',        'name' => 'Twitch',         'colour' => '#9146FF', 'category' => 'streaming', 'mono' => false, 'aliases' => ['twitch']],
-        ['slug' => 'playstation',   'name' => 'PlayStation',    'colour' => '#0070D1', 'category' => 'other',     'mono' => false, 'aliases' => ['playstation', 'psplus']],
+        ['slug' => 'playstation',   'name' => 'PlayStation',    'colour' => '#0070D1', 'category' => 'gaming',    'mono' => false, 'aliases' => ['playstation', 'psplus']],
         ['slug' => 'applemusic',    'name' => 'Apple Music',    'colour' => '#FA243C', 'category' => 'music',     'mono' => false, 'aliases' => ['applemusic']],
         ['slug' => 'audible',       'name' => 'Audible',        'colour' => '#F8991C', 'category' => 'music',     'mono' => false, 'aliases' => ['audible']],
-        ['slug' => 'chatgpt',       'name' => 'ChatGPT',        'colour' => '#10A37F', 'category' => 'software',  'mono' => false, 'aliases' => ['chatgpt', 'openai']],
+        ['slug' => 'chatgpt',       'name' => 'ChatGPT Plus',   'colour' => '#10A37F', 'category' => 'ai',        'mono' => false, 'aliases' => ['chatgpt', 'chatgptplus', 'openai']],
         ['slug' => 'microsoft',     'name' => 'Microsoft 365',  'colour' => '#00A4EF', 'category' => 'software',  'mono' => false, 'aliases' => ['microsoft365', 'microsoft', 'office365']],
         ['slug' => 'adobe',         'name' => 'Adobe',          'colour' => '#FA0F00', 'category' => 'software',  'mono' => false, 'aliases' => ['adobe', 'creativecloud']],
         ['slug' => 'slack',         'name' => 'Slack',          'colour' => '#4A154B', 'category' => 'software',  'mono' => false, 'aliases' => ['slack']],
@@ -47,7 +90,7 @@ function brand_catalogue(): array
         ['slug' => 'bitwarden',     'name' => 'Bitwarden',      'colour' => '#175DDC', 'category' => 'software',  'mono' => false, 'aliases' => ['bitwarden']],
         ['slug' => 'dropbox',       'name' => 'Dropbox',        'colour' => '#0061FF', 'category' => 'storage',   'mono' => false, 'aliases' => ['dropbox']],
         ['slug' => 'googledrive',   'name' => 'Google Drive',   'colour' => '#4285F4', 'category' => 'storage',   'mono' => false, 'aliases' => ['googledrive']],
-        ['slug' => 'icloud',        'name' => 'iCloud',         'colour' => '#3693F3', 'category' => 'storage',   'mono' => false, 'aliases' => ['icloud']],
+        ['slug' => 'icloud',        'name' => 'iCloud+',        'colour' => '#3693F3', 'category' => 'storage',   'mono' => false, 'aliases' => ['icloud', 'icloudplus']],
         ['slug' => 'proton',        'name' => 'Proton',         'colour' => '#6D4AFF', 'category' => 'storage',   'mono' => false, 'aliases' => ['proton']],
         ['slug' => 'strava',        'name' => 'Strava',         'colour' => '#FC4C02', 'category' => 'fitness',   'mono' => false, 'aliases' => ['strava']],
         ['slug' => 'headspace',     'name' => 'Headspace',      'colour' => '#F47D31', 'category' => 'fitness',   'mono' => false, 'aliases' => ['headspace']],
@@ -72,6 +115,16 @@ function brand_for(?string $name): ?array
 
     if ($needle === '') {
         return null;
+    }
+
+    // A name that matches an alias exactly wins, so "Proton VPN" is not
+    // shown with the plain "Proton" mark.
+    foreach (brand_catalogue() as $brand) {
+        foreach ($brand['aliases'] as $alias) {
+            if ($alias === $needle) {
+                return $brand;
+            }
+        }
     }
 
     foreach (brand_catalogue() as $brand) {

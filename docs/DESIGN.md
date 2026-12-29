@@ -404,14 +404,18 @@ Read state: `is_read`, `read_at`. The sidebar badge counts `is_read = 0`.
   per month bar chart. The payment chart has 3, 6, 12 and 24 month buttons (a GET option, so the
   choice is a shareable link).
 - **Forms:** two-column grid on desktop, one column on mobile. Inline error text under the field.
-  Destructive actions use a `confirm()` dialog that names the record.
+  Destructive actions use a `confirm()` dialog that names the record. Every password field has
+  an eye button that shows or hides the text.
+- **Sign-in and sign-up:** a password eye button, and a "Forgot password?" link. The reset page
+  sends a 6-digit code to the account email, then accepts the code and a new password. It shows
+  the same message for every email, ends all sessions of the account, and logs the event.
 
 ---
 
 ## 9. Next phase checklist (Phase 3)
 
 1. `sql/schema.sql` — the application tables, in dependency order, with keys, checks and indexes.
-2. `sql/seed.sql` — 8 categories and the demo account.
+2. `sql/seed.sql` — 13 categories and the demo account.
 3. `config/config.php` and `includes/bootstrap.php`, `includes/db.php`.
 4. `db-test.php` — a throwaway page that prints the MySQL version, the table list and row counts,
    so you can prove the connection before any real page exists.

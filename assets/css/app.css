@@ -848,3 +848,19 @@ input[type="range"] { width: 100%; accent-color: var(--accent); height: 28px; }
     .inline-block .form-control { max-width: none; flex: 1 1 140px; }
 }
 
+
+/* Eye button: one icon at a time, no text label. */
+.password-toggle.is-icon {
+    width: 28px; padding: 0; display: inline-flex;
+    align-items: center; justify-content: center;
+}
+.password-toggle svg { width: 16px; height: 16px; }
+.password-toggle .eye-off { display: none; }
+.password-toggle.is-visible .eye-open { display: none; }
+.password-toggle.is-visible .eye-off { display: block; }
+
+/* Search field with its own button. */
+.search-row { display: flex; gap: 6px; align-items: stretch; }
+.search-row .form-control { flex: 1; min-width: 0; }
+.search-row .btn { height: auto; min-height: 34px; }
+.auth-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }

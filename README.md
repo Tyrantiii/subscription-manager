@@ -30,9 +30,22 @@ No framework.
   recent security activity.
 - The dashboard has two bar charts: monthly cost by category, and money paid in
   the last 6 months. Reports add a 3, 6, 12 or 24 month view for payments.
-- Pick from 33 common services (Netflix, Spotify, YouTube, Amazon Prime, ChatGPT,
-  Microsoft 365 and more). The tile fills the name and the category, and the
-  logo then shows in the lists, the payments and the details page.
+- Pick from 60 common services (Netflix, Spotify, YouTube, WhatsApp, Instagram,
+  X (Twitter), Hulu, Showmax, Disney+, Roblox, Discord Nitro, Xbox Game Pass,
+  EA Play, Ubisoft+, Nintendo Switch, ChatGPT Plus, Claude, Google Gemini, Canva,
+  Freepik, Shutterstock, GitHub Copilot, Autodesk, Webflow, LinkedIn, Mega,
+  Google Workspace, iCloud+, NordVPN, ExpressVPN, Proton VPN, Turbo VPN and more).
+  The tile fills the name and the category, and the logo then shows in the lists,
+  the payments and the details page. Thirteen categories cover the list,
+  including Social, Gaming, AI & Innovation, Design & Creation and VPN & Security.
+- Search the subscriptions page with a Search button, or use **Other only** to
+  show just the subscriptions in the Other category.
+- Show or hide each password field with the eye button on the sign-in, sign-up
+  and password reset pages.
+- Forgot your password? The link on the sign-in page sends a 6-digit code to the
+  account email. After the code is accepted you choose a new password. Every old
+  session ends, and the same message is shown for any email, so the page does not
+  reveal which emails are registered.
 - See subscriptions as cards with their logo, cost, cycle, status and next
   renewal. Three buttons switch between grid, compact grid and list, and the
   browser remembers the one you picked. Search filters the cards as you type.
@@ -60,7 +73,7 @@ No framework.
    `sql/migrations/2026-12-settings-center.sql` instead. It adds the new columns and tables
    without touching your subscriptions or payments.
 
-5. Import `sql/seed.sql` the same way. It adds the eight categories and the demo account.
+5. Import `sql/seed.sql` the same way. It adds the thirteen categories and the demo account.
 
 6. Optional: add sample subscriptions and payments for the demo account. Open a command prompt:
 
@@ -207,14 +220,16 @@ These are deliberate. Each one is small enough to explain and to defend.
    configure PHP `mail()` (or replace `send_system_email()`) to deliver them.
 3. **One currency is reported at a time.** Each subscription stores its own
    currency, and reports never add different currencies together.
-4. **Categories are fixed.** Eight seeded categories, not editable. This keeps
+4. **Categories are fixed.** Thirteen seeded categories, not editable. This keeps
    category reports comparable between users.
 5. **A subscription with payments cannot be deleted.** Set it to cancelled
    instead, so the payment history stays true.
 6. **Login throttling is per session, not per IP address.** A new browser gets a
    new counter.
-7. **No password reset by email.** Account recovery is limited to a saved
-   recovery code or the verified backup email; a reset link is not built.
+7. **Password reset codes need a mail service to leave the server.** The reset
+   flow is built, but with `MAIL_ENABLED` off the code goes to
+   `storage/mail.log` (development mode), like the other codes. A reset also
+   ends every signed-in session of that account.
 8. **SMS is not offered.** No SMS provider is configured, so the app cannot send
    or verify SMS codes. A saved phone number stays marked "Not verified".
 9. **No wallpaper upload.** The app ships 10 built-in wallpaper gradients. An

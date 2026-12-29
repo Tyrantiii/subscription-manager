@@ -44,6 +44,10 @@ require __DIR__ . '/templates/auth_header.php';
     <div class="alert alert-info" role="alert">That session was ended from the Security page. Sign in again.</div>
 <?php endif; ?>
 
+<?php if (isset($_GET['reset'])): ?>
+    <div class="alert alert-success" role="alert">Your password was changed. Sign in with the new password.</div>
+<?php endif; ?>
+
 <?php if (isset($formErrors['form'])): ?>
     <div class="alert alert-error" role="alert"><?= e($formErrors['form']) ?></div>
 <?php endif; ?>
@@ -59,8 +63,12 @@ require __DIR__ . '/templates/auth_header.php';
 
     <div class="field">
         <label for="password">Password</label>
-        <input type="password" id="password" name="password"
-               class="form-control" autocomplete="current-password" required>
+        <div class="password-wrap">
+            <input type="password" id="password" name="password"
+                   class="form-control" autocomplete="current-password" required>
+            <?= password_toggle('password') ?>
+        </div>
+        <div class="hint"><a href="<?= e(url('forgot-password.php')) ?>">Forgot password?</a></div>
     </div>
 
     <button type="submit" class="btn btn-primary">Sign in</button>

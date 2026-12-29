@@ -218,8 +218,14 @@
         button.addEventListener('click', function () {
             var hidden = input.type === 'password';
             input.type = hidden ? 'text' : 'password';
-            button.textContent = hidden ? 'Hide' : 'Show';
+            button.classList.toggle('is-visible', hidden);
+            button.setAttribute('aria-pressed', hidden ? 'true' : 'false');
             button.setAttribute('aria-label', (hidden ? 'Hide' : 'Show') + ' password');
+            button.setAttribute('title', (hidden ? 'Hide' : 'Show') + ' password');
+            // Text buttons change their label; icon buttons swap the eye mark.
+            if (!button.querySelector('svg')) {
+                button.textContent = hidden ? 'Hide' : 'Show';
+            }
         });
     });
 

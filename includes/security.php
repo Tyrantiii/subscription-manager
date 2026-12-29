@@ -35,6 +35,8 @@ function security_event_labels(): array
         'login_2fa'                => 'Signed in with two-factor verification',
         'logout'                   => 'Signed out',
         'password_changed'         => 'Password changed',
+        'password_reset'           => 'Password reset with an email code',
+        'password_reset_requested' => 'Reset code requested',
         'username_changed'         => 'Username changed',
         'email_change_requested'   => 'Email change requested',
         'email_changed'            => 'Email address changed',
@@ -126,6 +128,23 @@ function sessions_revoke_others(int $userId): int
     }
 
     return count($rows);
+}
+
+/** End every session of this user, for a password reset from a guest page. */
+function sessions_revoke_all(int $userId): int
+{
+    $stmt = db()->prepare('SELECT session_id FROM user_sessions WHERE user_id = ? AND revoked = 0');
+    $stmt->execute([$userId]);
+    $ids = array_column($stmt->fetchAll(), 'session_id');
+
+    db()->prepare('UPDATE user_sessions SET revoked = 1 WHERE user_id = ?')->execute([$userId]);
+    if (SESSION_STORE === 'database') {
+        $drop = db()->prepare('DELETE FROM sessions WHERE id = ?');
+        foreach ($ids as $sid) {
+            $drop->execute([$sid]);
+        }
+    }
+    return count($ids);
 }
 
 /** A short readable name for a browser, from its user agent string. */

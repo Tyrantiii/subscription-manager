@@ -3,7 +3,7 @@
 --
 -- Run this after schema.sql, once.
 --
--- 1. The eight categories. They are fixed on purpose: every user
+-- 1. The thirteen categories. They are fixed on purpose: every user
 --    classifies subscriptions with the same names, so category reports
 --    mean the same thing for everyone.
 -- 2. One demo account, so a lecturer can see a working system at once.
@@ -25,7 +25,12 @@ INSERT INTO categories (name, slug) VALUES
     ('Fitness',    'fitness'),
     ('Education',  'education'),
     ('Storage',    'storage'),
-    ('Other',      'other');
+    ('Other',      'other'),
+    ('Social',            'social'),
+    ('Gaming',            'gaming'),
+    ('AI & Innovation',   'ai'),
+    ('Design & Creation', 'design'),
+    ('VPN & Security',    'vpn');
 
 INSERT INTO users (full_name, email, password_hash, base_currency, reminder_lead_days)
 VALUES (

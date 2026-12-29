@@ -63,9 +63,12 @@ require __DIR__ . '/templates/auth_header.php';
 
     <div class="field">
         <label for="password">Password</label>
-        <input type="password" id="password" name="password" minlength="8"
-               class="form-control<?= isset($formErrors['password']) ? ' is-invalid' : '' ?>"
-               autocomplete="new-password" required>
+        <div class="password-wrap">
+            <input type="password" id="password" name="password" minlength="8"
+                   class="form-control<?= isset($formErrors['password']) ? ' is-invalid' : '' ?>"
+                   autocomplete="new-password" required>
+            <?= password_toggle('password') ?>
+        </div>
         <div class="hint">At least 8 characters.</div>
         <?php if (isset($formErrors['password'])): ?>
             <div class="field-error"><?= e($formErrors['password']) ?></div>
@@ -74,9 +77,12 @@ require __DIR__ . '/templates/auth_header.php';
 
     <div class="field">
         <label for="password_confirm">Repeat password</label>
-        <input type="password" id="password_confirm" name="password_confirm" minlength="8"
-               class="form-control<?= isset($formErrors['password_confirm']) ? ' is-invalid' : '' ?>"
-               autocomplete="new-password" required>
+        <div class="password-wrap">
+            <input type="password" id="password_confirm" name="password_confirm" minlength="8"
+                   class="form-control<?= isset($formErrors['password_confirm']) ? ' is-invalid' : '' ?>"
+                   autocomplete="new-password" required>
+            <?= password_toggle('password_confirm') ?>
+        </div>
         <?php if (isset($formErrors['password_confirm'])): ?>
             <div class="field-error"><?= e($formErrors['password_confirm']) ?></div>
         <?php endif; ?>

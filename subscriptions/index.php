@@ -26,6 +26,14 @@ $counts = subscription_counts_by_status($userId);
 $totalSubscriptions = array_sum($counts);
 $hasFilters = $filters['q'] !== '' || $filters['status'] !== '' || $filters['category_id'] > 0;
 
+$otherCategoryId = 0;
+foreach ($categories as $category) {
+    if ($category['slug'] === 'other') {
+        $otherCategoryId = (int) $category['id'];
+        break;
+    }
+}
+
 $pageTitle = 'Subscriptions';
 $activeNav = 'subscriptions';
 require __DIR__ . '/../templates/header.php';
@@ -37,6 +45,13 @@ require __DIR__ . '/../templates/header.php';
         <p><?= (int) $totalSubscriptions ?> total · <?= (int) $counts['active'] ?> active</p>
     </div>
     <div class="head-actions">
+        <?php if ($otherCategoryId > 0): ?>
+            <a class="btn btn-sm<?= $filters['category_id'] === $otherCategoryId ? ' btn-primary' : '' ?>"
+               href="<?= e(url('subscriptions/index.php' . with_query([], ['category_id' => $otherCategoryId]))) ?>"
+               title="Show only subscriptions in the Other category">
+                <?= $filters['category_id'] === $otherCategoryId ? 'Other only ✓' : 'Other only' ?>
+            </a>
+        <?php endif; ?>
         <div class="view-switch" role="group" aria-label="Layout">
             <button type="button" class="view-btn" data-view-btn="grid" aria-pressed="true" title="Grid view">
                 <svg class="view-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
@@ -67,9 +82,12 @@ require __DIR__ . '/../templates/header.php';
     <form class="filters" method="get" action="<?= e(url('subscriptions/index.php')) ?>">
         <div class="field grow">
             <label for="q">Search</label>
-            <input type="text" id="q" name="q" value="<?= e($filters['q']) ?>"
-                   class="form-control" placeholder="Service name or description"
-                   data-live-search autocomplete="off">
+            <div class="search-row">
+                <input type="text" id="q" name="q" value="<?= e($filters['q']) ?>"
+                       class="form-control" placeholder="Service name or description"
+                       data-live-search autocomplete="off">
+                <button type="submit" class="btn btn-primary">Search</button>
+            </div>
             <div class="hint" data-live-note hidden></div>
         </div>
         <div class="field">
@@ -96,7 +114,7 @@ require __DIR__ . '/../templates/header.php';
             </select>
         </div>
         <div class="field">
-            <button type="submit" class="btn">Apply</button>
+            <button type="submit" class="btn">Filter</button>
         </div>
         <?php if ($hasFilters): ?>
             <div class="field">

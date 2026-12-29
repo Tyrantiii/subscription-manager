@@ -36,6 +36,24 @@ function take_flashes(): array
     return $flashes;
 }
 
+/** The eye button that shows or hides one password field. */
+function password_toggle(string $fieldId): string
+{
+    return '<button type="button" class="password-toggle is-icon" data-toggle-password="' . e($fieldId) . '"'
+        . ' aria-label="Show password" aria-pressed="false" title="Show password">'
+        . '<svg class="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"'
+        . ' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        . '<path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/>'
+        . '<circle cx="12" cy="12" r="2.8"/></svg>'
+        . '<svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"'
+        . ' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        . '<path d="m3 3 18 18"/>'
+        . '<path d="M10.6 6.1A11 11 0 0 1 12 6c6.5 0 10 6 10 6a17 17 0 0 1-3.2 3.8"/>'
+        . '<path d="M6.6 6.9A17 17 0 0 0 2 12s3.5 6 10 6c1.6 0 3-.4 4.3-1"/>'
+        . '<path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>'
+        . '</button>';
+}
+
 /** Keep submitted values after a validation error. */
 function keep_form(array $data): void
 {

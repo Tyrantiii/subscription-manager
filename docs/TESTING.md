@@ -350,3 +350,50 @@ was changed (the date-format check restored its value afterwards).
 - **Wallpaper upload and language choice.** Neither is built.
 - **Multiple devices with different browsers.** Sessions were tested with two
   cookie jars on the same machine, not with real separate devices.
+
+---
+
+## 11. Password reset, password eye buttons and the wider service list
+
+### 11.1 Forgot password (10 checks, all pass)
+
+| Check | Result |
+|---|---|
+| A signed-in session exists before the reset | pass, dashboard showed the test user |
+| Reset request creates a code and shows step two | pass, code in `storage/mail.log` |
+| Wrong code is refused | pass, "That code is not correct or has expired." |
+| Correct code changes the password | pass, login page showed "Your password was changed." |
+| New password hash is stored | pass, `password_verify()` returned true |
+| All old sessions end | pass, zero active rows; the old cookie got `login.php` |
+| Old password no longer works | pass |
+| New password signs in | pass |
+| Unknown email gets the same message | pass, "If that email is registered…" |
+| No code is made for an unknown email | pass, `storage/mail.log` stayed empty |
+
+### 11.2 Service list and categories (7 checks, all pass)
+
+| Check | Result |
+|---|---|
+| All 60 catalogue logos exist in `assets/brands/` | pass, 0 missing |
+| Categories in the database | pass, 13 rows (the original 8 plus Social, Gaming, AI & Innovation, Design & Creation, VPN & Security) |
+| New apps appear in the picker | pass, WhatsApp, Disney+, Google Gemini, NordVPN, Turbo VPN and the rest are tiles |
+| New categories appear in the form select | pass, all 13 plus "Choose a category" |
+| Search button on the subscriptions page | pass, a Search button sits beside the field |
+| "Other only" option | pass, link present and marked active with `?category_id=8` |
+| Category filter still works | pass, the Other filter returned the empty state for this demo account |
+
+### 11.3 Password eye buttons in Chromium
+
+| Check | Result |
+|---|---|
+| Sign-in page | pass, `password → text`, eye-off mark shown, `aria-pressed="true"`, then back |
+| Sign-up page | pass, both password fields toggle on their own |
+| Forgot-password page | pass, eye button on the new password and confirm fields |
+| Forgot password link | pass, visible under the sign-in password field |
+
+### 11.4 What was not tested
+
+- Real email delivery of the reset code. With `MAIL_ENABLED` off the code goes to
+  `storage/mail.log`, and the test read it there.
+- Reset for an account with two-factor on. The reset itself is independent of 2FA,
+  but that combination was not run.
