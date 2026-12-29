@@ -6,6 +6,32 @@
 (function () {
     'use strict';
 
+    // Light and dark mode. The choice is kept in this browser only.
+    var themeButtons = document.querySelectorAll('[data-theme-toggle]');
+    var root = document.documentElement;
+    if (themeButtons.length) {
+        var syncThemeButton = function () {
+            var dark = root.getAttribute('data-theme') === 'dark';
+            themeButtons.forEach(function (button) {
+                button.textContent = dark ? 'Light mode' : 'Dark mode';
+                button.setAttribute('aria-pressed', dark ? 'true' : 'false');
+            });
+        };
+        themeButtons.forEach(function (button) {
+            button.addEventListener('click', function () {
+                var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+                root.setAttribute('data-theme', next);
+                try {
+                    localStorage.setItem('sms-theme', next);
+                } catch (e) {
+                    /* Storage can be blocked. The theme still changes for this page. */
+                }
+                syncThemeButton();
+            });
+        });
+        syncThemeButton();
+    }
+
     // Mobile sidebar.
     var toggle = document.getElementById('navToggle');
     var sidebar = document.getElementById('sidebar');

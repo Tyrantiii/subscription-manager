@@ -297,7 +297,8 @@ Every page runs this order:
 
 Sidebar, in this order: Dashboard, Subscriptions, Payments, Reminders (with unread badge),
 Reports, then Settings at the bottom, then Sign out. One active item, marked by a 2px left
-border in the accent colour and a light background.
+border in the accent colour and a light background. The top bar also holds the
+theme button: light mode or dark mode.
 
 ---
 

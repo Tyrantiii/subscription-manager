@@ -16,6 +16,8 @@ No framework.
 - See reminders when a renewal is inside your reminder window.
 - Read reports: monthly cost, yearly cost, spend per category, paid per month.
 - Change your name, report currency and reminder days.
+- Use light mode or dark mode. A button in the top bar switches them, and the
+  browser remembers the choice.
 
 ---
 

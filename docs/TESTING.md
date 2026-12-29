@@ -144,6 +144,20 @@ stylesheet, script and page returned 200.
 | Settings page at 1280px | as designed |
 | Settings page at 390px | as designed |
 
+### 4.1 Light and dark mode
+
+Checked in Chromium at 1440px and 390px. The theme button sits in the top bar of
+every signed-in page, and at the top of the sign-in and register card.
+
+| Check | Result |
+|---|---|
+| A first visit follows the operating system setting | pass |
+| Button switches light and dark, and its label changes with it | pass |
+| The choice survives a page change and a reload | pass |
+| Dashboard, Settings, Reports, Add subscription and Sign in in dark | all readable, no console errors, all requests 200 |
+| Disabled email field in dark | failed at first (white box), fixed, then pass |
+| Text and background stay readable at 390px | pass, no sideways page scroll |
+
 ## 5. What was not tested
 
 Say this plainly in the defence.

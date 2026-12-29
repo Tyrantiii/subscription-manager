@@ -46,8 +46,9 @@ function verify_csrf(string $fallback = 'dashboard.php'): void
     header('Content-Type: text/html; charset=utf-8');
     ?>
     <!DOCTYPE html>
-    <html lang="en">
+    <html lang="en" data-theme="light">
     <head><meta charset="utf-8"><title>Form expired</title>
+    <?php include dirname(__DIR__) . '/templates/theme_boot.php'; ?>
     <link rel="stylesheet" href="<?= e(url('assets/css/app.css')) ?>"></head>
     <body>
     <div class="auth-shell">

@@ -19,11 +19,12 @@ $navItems = [
 ];
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= e($frameTitle) ?> · <?= e(APP_NAME) ?></title>
+    <?php include __DIR__ . '/theme_boot.php'; ?>
     <link rel="stylesheet" href="<?= e(url('assets/vendor/bootstrap/bootstrap.min.css')) ?>">
     <link rel="stylesheet" href="<?= e(url('assets/css/app.css')) ?>">
 </head>
@@ -65,6 +66,7 @@ $navItems = [
             <button type="button" class="icon-btn" id="navToggle" aria-label="Open menu">Menu</button>
             <h1><?= e($frameTitle) ?></h1>
             <div class="topbar-spacer"></div>
+            <button type="button" class="theme-btn" data-theme-toggle aria-pressed="false">Dark mode</button>
             <?php if ($frameUser): ?>
                 <span class="user-chip"><?= e($frameUser['full_name']) ?></span>
             <?php endif; ?>
