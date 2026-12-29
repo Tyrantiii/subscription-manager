@@ -185,3 +185,33 @@ Say this plainly in the defence.
 | At 430px the whole page scrolled sideways | a grid column could not shrink below the width of its table | grid columns now use `minmax(0, 1fr)`, so the table scrolls in its own box |
 | A notice appeared on the second page load of a test | a test subscription had a renewal date in the past, so its reminder was correctly created | Not a bug. The test now counts notices from the second load onward |
 | A test could not read the new subscription's id | the test reused a CSRF token from a different session | test fixed to fetch its own token |
+
+## 7. Hosting on Vercel
+
+Vercel does not run PHP. Before this change, the deployment returned
+`index.php` as a download with the content type `application/x-httpd-php`,
+which also showed the source code.
+
+The fix has three parts: `api/index.php` receives every page request and runs
+the real page, `vercel.json` sends the requests there, and `vercel-php`
+runs PHP 8.5 inside a function. The pages, links and forms did not change.
+
+Checked on this computer with `php -S 127.0.0.1:8081 -t . api/index.php`,
+which uses the same entry file as Vercel.
+
+| Check | Result |
+|---|---|
+| `/` sends a visitor to `login.php` | pass, 302 |
+| `/login.php` shows the sign-in page | pass, 200 |
+| Signed-out `/dashboard.php` and `/subscriptions/index.php` go to sign-in | pass, 302 |
+| Sign-in with the demo account opens the dashboard | pass, 302 then 200 |
+| CSS and JavaScript under `/assets/` are served | pass, `text/css` and `application/javascript` |
+| `config/config.php`, `includes/auth.php`, `sql/schema.sql`, `tools/seed_demo.php` | pass, 404 each, no source shown |
+| `/api/index.php` asked for directly | pass, 404 |
+| A page that does not exist | pass, 404 with a short page |
+| Session kept in the `sessions` table, read by a second server process | pass, dashboard 200 on both |
+| Session kept in files, as on XAMPP | pass, sign-in and dashboard 200 |
+| Theme button still present on the dashboard | pass, `System theme` |
+
+Not tested: the real Vercel build. This computer has no access to the Vercel
+account, so the live deployment was checked only after you redeploy.

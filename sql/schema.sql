@@ -4,7 +4,8 @@
 -- How to use it in phpMyAdmin:
 --   1. Click the Import tab on the server (not inside a database).
 --   2. Choose this file and run it.
--- It creates the database, then the five tables in dependency order.
+-- It creates the database, then the application tables in dependency order,
+-- plus the sessions table that the public site on Vercel uses.
 --
 -- Running it again rebuilds an empty database. That is the intent:
 -- you can reset your test data at any time.
@@ -19,6 +20,7 @@ USE subscription_manager;
 SET FOREIGN_KEY_CHECKS = 0;
 -- Leftover tables from the removed integration work. They make a reset
 -- from an older database clean; a new database never has them.
+DROP TABLE IF EXISTS sessions;
 DROP TABLE IF EXISTS email_detection_logs;
 DROP TABLE IF EXISTS sync_logs;
 DROP TABLE IF EXISTS subscription_field_sources;
@@ -32,6 +34,20 @@ DROP TABLE IF EXISTS subscriptions;
 DROP TABLE IF EXISTS categories;
 DROP TABLE IF EXISTS users;
 SET FOREIGN_KEY_CHECKS = 1;
+
+-- ---------------------------------------------------------------------
+-- 0. sessions
+-- Instead of a file on disk, a session is one row here. A shared web
+-- server does not need this table, but Vercel does: several copies of the
+-- app answer requests and none of them share a disk.
+-- ---------------------------------------------------------------------
+CREATE TABLE sessions (
+    id            VARCHAR(128) NOT NULL,
+    data          MEDIUMTEXT   NOT NULL,
+    last_activity INT UNSIGNED NOT NULL DEFAULT 0,
+    PRIMARY KEY (id),
+    KEY idx_sessions_last_activity (last_activity)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------
 -- 1. users

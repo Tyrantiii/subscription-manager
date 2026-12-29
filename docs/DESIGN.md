@@ -383,7 +383,7 @@ Read state: `is_read`, `read_at`. The sidebar badge counts `is_read = 0`.
 | Session theft | `httponly`, `samesite=Lax`, `session_regenerate_id(true)` at login, idle timeout. |
 | Cross-user access | `WHERE user_id = :uid` in every query. `find_subscription($id, $uid)` returns null when not owned, and the page shows 404. |
 | Mass assignment | Controllers read only the named fields they need. No `$_POST` mass insert. |
-| Credential exposure | `config/config.php` holds credentials and is excluded from version control. |
+| Credential exposure | `config/config.php` holds no real password. The public site reads its database settings from Vercel environment variables. |
 | Brute force | 5 failed logins per session per 15 minutes, then a wait message. Limitation: a per-session counter, not per IP. Say so in the report. |
 | Form tampering | Server-side validation of every field. Frontend checks are a convenience only. |
 
@@ -407,7 +407,7 @@ Read state: `is_read`, `read_at`. The sidebar badge counts `is_read = 0`.
 
 ## 9. Next phase checklist (Phase 3)
 
-1. `sql/schema.sql` — the five tables, in dependency order, with keys, checks and indexes.
+1. `sql/schema.sql` — the application tables, in dependency order, with keys, checks and indexes.
 2. `sql/seed.sql` — 8 categories and the demo account.
 3. `config/config.php` and `includes/bootstrap.php`, `includes/db.php`.
 4. `db-test.php` — a throwaway page that prints the MySQL version, the table list and row counts,
@@ -418,3 +418,31 @@ Questions this design still leaves open, which I will settle in Phase 3 unless y
 
 - Timezone constant: `Africa/Dar_es_Salaam`. "Today" depends on it. Change it in config if wrong.
 - Demo account email: `demo@example.com`, password `Demo1234`. You can rename it.
+
+---
+
+## 10. Hosting on Vercel
+
+Vercel serves static files and JavaScript functions. It has no PHP runtime, so
+a plain `.php` file is sent to the browser as a download. `vercel.json` adds the
+community runtime `vercel-php@0.9.0` (PHP 8.5, with `pdo_mysql`) and gives it one
+entry file.
+
+```
+browser ──▶ Vercel route ──▶ api/index.php ──▶ real page (dashboard.php, …)
+                │
+                └─ assets/* ──▶ CDN, no function
+```
+
+- `api/index.php` reads the request path and runs that page from the project
+  folder. It refuses `..`, any path that does not end in `.php`, and the folders
+  that hold code: `api`, `assets`, `config`, `docs`, `includes`, `sql`,
+  `templates`, `tools`.
+- Static assets keep their own URLs, so `url()` and `BASE_URL` behave as before.
+- The function disk is not shared between requests, so `SESSION_STORE` changes
+  from `files` to `database` when `VERCEL` is set. `DbSessionHandler` in
+  `includes/db_sessions.php` writes the same `$_SESSION` data to the `sessions`
+  table. The rest of the code is unchanged.
+- Database settings come from environment variables, with the XAMPP values as
+  the fallback: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` and the
+  optional `DB_SSL_CA`.

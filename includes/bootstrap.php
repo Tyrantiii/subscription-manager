@@ -23,12 +23,25 @@ if (APP_DEBUG) {
 }
 
 /*
+ * The database is opened before the session starts, because on Vercel the
+ * session data itself lives in the database.
+ */
+require_once __DIR__ . '/db.php';
+
+/*
  * Session flags:
  * httponly  - JavaScript cannot read the session cookie.
  * samesite  - the cookie is not sent with cross-site form posts.
  * secure    - only over HTTPS, which we switch on when the site has HTTPS.
  */
 if (session_status() === PHP_SESSION_NONE) {
+    // On Vercel the session data goes to the database, because the function
+    // disk is not shared between requests. Locally the files are used.
+    if (SESSION_STORE === 'database') {
+        require_once __DIR__ . '/db_sessions.php';
+        session_set_save_handler(new DbSessionHandler(), true);
+    }
+
     session_set_cookie_params([
         'lifetime' => 0,
         'path'     => '/',
@@ -56,7 +69,6 @@ if ($docRoot !== '' && str_starts_with($appRoot, $docRoot)) {
 }
 define('BASE_URL', rtrim($basePath, '/'));
 
-require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/helpers.php';
 require_once __DIR__ . '/csrf.php';
 require_once __DIR__ . '/validation.php';

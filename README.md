@@ -35,7 +35,7 @@ No framework.
 3. Open <http://localhost/phpmyadmin>.
 
 4. Click **Import** on the server (not inside a database), choose `sql/schema.sql`, and run it.
-   This creates the database `subscription_manager` and the five tables.
+   This creates the database `subscription_manager` and its tables.
 
 5. Import `sql/seed.sql` the same way. It adds the eight categories and the demo account.
 
@@ -71,10 +71,60 @@ define('DB_PASS', '');
 
 ---
 
-## 3. Folder structure
+## 3. Publish on Vercel
+
+Vercel cannot run a `.php` file by itself. Without extra setup it sends the
+file to the browser as a download. This project includes the setup:
+
+- `api/index.php` — one function that receives every page request and runs the
+  real page. All pages, links and forms stay the same.
+- `api/php.ini` — settings for that function.
+- `vercel.json` — says which PHP version to use and sends page requests to the
+  function. Files in `assets/` are still served directly, and the folders that
+  hold code (`config/`, `includes/`, `sql/` and the others) cannot be read.
+
+### 3.1 Database
+
+The public site needs a MySQL database that it can reach over the internet.
+Your local `localhost` database cannot be used, because Vercel is not on your
+computer.
+
+1. Create a free MySQL database at a host of your choice, for example
+   TiDB Cloud Serverless, Aiven or db4free.net.
+2. Open its SQL console and run `sql/schema.sql`, then `sql/seed.sql`.
+3. Write down the host, port, database name, user and password it gives you.
+
+### 3.2 Settings
+
+In the Vercel project open **Settings → Environment Variables** and add:
+
+| Name | Value |
+|---|---|
+| `DB_HOST` | the host from your database host |
+| `DB_PORT` | the port, usually `3306` or `4000` |
+| `DB_NAME` | the database name |
+| `DB_USER` | the database user |
+| `DB_PASS` | the database password |
+| `DB_SSL_CA` | optional: path to the host's certificate, if it asks for one |
+
+Then redeploy. `config/config.php` reads these values. It keeps the XAMPP
+defaults as a fallback, so your local copy still works with no edit.
+
+### 3.3 What changes on Vercel
+
+- Error display is off (`APP_DEBUG` defaults to off there).
+- Session data is stored in the `sessions` table, because the function disk is
+  not shared. Local XAMPP still uses session files.
+
+---
+
+## 4. Folder structure
 
 ```
 subscription-manager/
+├── api/index.php                entry point for Vercel (runs the real page)
+├── api/php.ini                  settings for the Vercel function
+├── vercel.json                  Vercel build and routing rules
 ├── config/config.php            database settings, app constants
 ├── includes/                    shared code, one file per job
 │   ├── bootstrap.php            first file every page loads
@@ -107,7 +157,7 @@ How a page works, in order:
 
 ---
 
-## 4. Security in this project
+## 5. Security in this project
 
 | Protection | Where |
 |---|---|
@@ -122,7 +172,7 @@ How a page works, in order:
 
 ---
 
-## 5. Known limitations
+## 6. Known limitations
 
 These are deliberate. Each one is small enough to explain and to defend.
 
@@ -144,7 +194,7 @@ These are deliberate. Each one is small enough to explain and to defend.
 
 ---
 
-## 6. Development record
+## 7. Development record
 
 - `docs/PLAN.md` — requirements, decisions and phase status.
 - `docs/DESIGN.md` — ER diagram, tables, architecture, calculation rules.
